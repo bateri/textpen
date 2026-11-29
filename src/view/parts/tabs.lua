@@ -10,6 +10,15 @@ local compare = require("./compare")
 
 local b, S, SIZE, act = kit.b, kit.S, kit.SIZE, kit.act
 
+-- How far in from an end of the strip the tabs thin out where more of them go on past it, points (the
+-- length a name that does not fit fades in).
+local FADE = 22
+
+-- Whether the terminal's kit thins out the ends of a strip that scrolls.
+local function fades()
+	return b.has ~= nil and b.has("element.scroll_fade")
+end
+
 local tabs = {}
 
 tabs.STRIP = "tabs"
@@ -133,6 +142,14 @@ function tabs.view(docked)
 		bar:child(kit.rule_y())
 	end
 	local strip = b.div():id(tabs.STRIP):row():grow(1):min_w(0):h_full():scroll()
+	-- No scroll bar over the tabs, and the end where more tabs go on thins out, where the terminal's kit
+	-- can say so (an older one draws the bar, as before).
+	if b.has and b.has("element.scrollbar_width") then
+		strip:scrollbar_width("none")
+	end
+	if fades() then
+		strip:scroll_fade(FADE)
+	end
 	local names = hints()
 	for _, tab in S.tabs do
 		strip:child(tab_view(tab, names[tab.path]))
@@ -251,19 +268,25 @@ function tabs.reveal()
 		-- Not laid out yet: tried again when the page next settles.
 		return
 	end
-	local right = strip.x + strip.w
+	local offset = select(2, b.layout.scroll_offset(tabs.STRIP)) or 0
+	local extent = b.layout.scroll_extent(tabs.STRIP)
+	local last = extent and extent.max_offset_x or 0
+	-- Clear of the edge that thins out, as a style sheet's scroll-padding keeps it: an edge thins out
+	-- only where the strip goes on past it, so at either end of the strip the tab may stand at its edge.
+	local pad = fades() and FADE or 0
+	local left = strip.x + (offset > 0 and pad or 0)
+	local right = strip.x + strip.w - (offset < last and pad or 0)
 	-- A tab wider than the strip is in view when its start is.
-	local wide = rect.w > strip.w
-	if (rect.x >= strip.x and (wide or rect.x + rect.w <= right)) or tries >= 3 then
+	local wide = rect.w > right - left
+	if (rect.x >= left and (wide or rect.x + rect.w <= right)) or tries >= 3 then
 		revealed, tries = active, 0
 		return
 	end
 	tries += 1
-	local offset = select(2, b.layout.scroll_offset(tabs.STRIP)) or 0
-	if rect.x < strip.x or wide then
-		b.layout.scroll_to(tabs.STRIP, { x = offset - (strip.x - rect.x) })
+	if rect.x < left or wide then
+		b.layout.scroll_to(tabs.STRIP, { x = offset - (strip.x + pad - rect.x) })
 	else
-		b.layout.scroll_to(tabs.STRIP, { x = offset + (rect.x + rect.w - right) })
+		b.layout.scroll_to(tabs.STRIP, { x = offset + (rect.x + rect.w - (strip.x + strip.w - pad)) })
 	end
 end
 

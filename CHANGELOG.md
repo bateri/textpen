@@ -7,6 +7,10 @@ change what the previous one did.
 
 ## [Unreleased]
 
+### Changed
+
+- **The tab strip has no scroll bar and fades out at an end where more tabs go on**, and the tab in front is brought clear of that fade. It needs a bateri whose kit has both; an older one shows the strip as before.
+
 ## [0.10.0] - 2026-11-23
 
 ### Added
