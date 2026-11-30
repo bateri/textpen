@@ -18,4 +18,4 @@ jobs:
       contents: read
       id-token: write
       attestations: write
-    uses: bateri/pencere/.github/workflows/pen-dist.yml@162a63f5d0bbae14d0ed9a826ad82971fbc30055
+    uses: bateri/pencere/.github/workflows/pen-dist.yml@35362b5508268364b3e93327893ddc60626ebc76
