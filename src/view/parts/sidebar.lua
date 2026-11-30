@@ -460,6 +460,7 @@ function act.rename(path)
 				if text.dirname(target) ~= text.dirname(path) then
 					act.list_dir(text.dirname(target))
 				end
+				act.keep_tabs()
 				kit.toast("Renamed to " .. target, "ok")
 				return true
 			end)
@@ -528,6 +529,7 @@ function act.remove(path, is_dir)
 			S.expanded = kept
 			S.tree_selection = text.dirname(path) ~= "" and text.dirname(path) or nil
 			act.list_dir(text.dirname(path))
+			act.keep_tabs()
 			kit.toast("Deleted " .. path, "ok")
 			return true
 		end)

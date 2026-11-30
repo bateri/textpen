@@ -809,6 +809,31 @@ fn changes_not_saved_have_a_tab_in_a_page_that_was_never_told_of_it() -> Result<
     Ok(())
 }
 
+/// With no tab kept at all, the file the program holds changes of is the tab in front: the editor is
+/// not empty over what was typed.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn changes_not_saved_are_in_front_where_no_tab_was_kept() -> Result<(), Error> {
+    let project = Project::new(&[("one.txt", "one\n")]);
+    let session = project.session(&["one.txt"]);
+    let mut page = project.open(&session, WIDE)?;
+    wait(&mut page, |page| text(page) == "one\n")?;
+    let editor = shown(&page).expect("an editor");
+    page.caret_to(&editor, 0)?;
+    page.type_text("x")?;
+    wait(&mut page, |_| program_text(&session, "one.txt") == "xone\n")?;
+    drop(page);
+    let mut kept = session.ui();
+    kept.tabs = Vec::new();
+    kept.active = None;
+    session.keep(kept);
+
+    let mut again = project.open(&session, WIDE)?;
+    wait(&mut again, |page| text(page) == "xone\n")?;
+    assert_eq!(session.ui().active.as_deref(), Some("one.txt"));
+    Ok(())
+}
+
 /// A file that changed on disk in a character, where only its last byte differs, is changed there and
 /// no byte more, and what was done before can be undone.
 #[test]

@@ -560,16 +560,25 @@ local keeping = false
 -- What is being told now, and whether the view has moved on from it while it is out.
 local telling = nil
 local stale = false
+-- What waits for the telling that is out, to go on once the program has where the view is now.
+local waiting = {}
 
--- Tells the program where the view is, where that is not what it was last told; `done()` after.
+-- Tells the program where the view is, where that is not what it was last told; `done()` after. While
+-- a telling is out, where the view went since is told once that one is answered, and `done` waits for
+-- it: what goes on after (the view's end, the hand-off of the terminal) finds the program told.
 function act.keep_ui(done)
 	local ui = ui_state()
 	local said = json.encode(ui)
-	if said == last_ui or keeping then
-		-- (Where the view went while the last telling is still out is told once that one is answered.)
-		if keeping and said ~= telling then
+	if keeping then
+		if said ~= telling then
 			stale = true
 		end
+		if done then
+			waiting[#waiting + 1] = done
+		end
+		return
+	end
+	if said == last_ui then
 		if done then
 			done()
 		end
@@ -581,13 +590,28 @@ function act.keep_ui(done)
 		if not err then
 			last_ui = said
 		end
-		if stale and not err then
+		local held = waiting
+		waiting = {}
+		local go = #held > 0 and function()
+			for _, each in held do
+				each()
+			end
+		end or nil
+		-- (Told again only for what waits on it once the view is ending: nothing else is said then.)
+		if stale and not err and (go ~= nil or S.handing_off == nil) then
 			stale = false
-			act.keep_ui()
+			act.keep_ui(go)
+		else
+			stale = false
+			if go then
+				go()
+			end
 		end
 		-- Where the view is is not drawn: what asked to be told of it is the page's to show.
-		if done then
-			done()
+		if done or go then
+			if done then
+				done()
+			end
 			return nil
 		end
 		return false
@@ -768,7 +792,8 @@ function act.start(boot)
 	end
 	-- The tab in front is opened again; the others come up as they are shown.
 	local focus = boot.focus
-	local active = focus and focus.path or ui.active or (ui.tabs and ui.tabs[1])
+	-- (With no tab kept, the one of a file with changes not saved is the one in front.)
+	local active = focus and focus.path or ui.active or (ui.tabs and ui.tabs[1]) or (S.tabs[1] and S.tabs[1].path)
 	if active then
 		act.open_file(active, { line = focus and focus.line, column = focus and focus.column, focus = true })
 	else
