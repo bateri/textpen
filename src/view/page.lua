@@ -386,6 +386,8 @@ local function handle(event)
 		uploads.saving(event)
 		reply = true
 	end
+	-- What the event did to the tabs (one renamed with its file, one closed with its folder) is told now.
+	act.keep_tabs()
 	return kit.take(reply)
 end
 

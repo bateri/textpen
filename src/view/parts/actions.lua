@@ -126,6 +126,7 @@ function act.open_file(path, options)
 	if S.focus == "editor" and S.overlay == nil then
 		act.focus_editor()
 	end
+	act.keep_tabs()
 	kit.gather(true)
 end
 
@@ -164,6 +165,7 @@ function act.move_tab(step)
 	end
 	local tab = table.remove(S.tabs, at)
 	table.insert(S.tabs, to, tab)
+	act.keep_tabs()
 	kit.gather(true)
 end
 
@@ -177,6 +179,7 @@ function act.drop_tab(path, target, after)
 	table.remove(S.tabs, text.index_of(S.tabs, tab))
 	local at = text.index_of(S.tabs, onto)
 	table.insert(S.tabs, after and at + 1 or at, tab)
+	act.keep_tabs()
 	kit.gather(true)
 end
 
@@ -213,6 +216,7 @@ local function drop_tab(tab)
 	if #S.tabs == 0 and S.boot and S.boot.closeQuits then
 		act.end_view(false)
 	end
+	act.keep_tabs()
 	kit.gather(true)
 end
 
@@ -553,22 +557,33 @@ end
 
 local last_ui = nil
 local keeping = false
+-- What is being told now, and whether the view has moved on from it while it is out.
+local telling = nil
+local stale = false
 
 -- Tells the program where the view is, where that is not what it was last told; `done()` after.
 function act.keep_ui(done)
 	local ui = ui_state()
 	local said = json.encode(ui)
 	if said == last_ui or keeping then
+		-- (Where the view went while the last telling is still out is told once that one is answered.)
+		if keeping and said ~= telling then
+			stale = true
+		end
 		if done then
 			done()
 		end
 		return
 	end
-	keeping = true
+	keeping, telling, stale = true, said, false
 	kit.call("ui", { ui = ui }, function(_, err)
-		keeping = false
+		keeping, telling = false, nil
 		if not err then
 			last_ui = said
+		end
+		if stale and not err then
+			stale = false
+			act.keep_ui()
 		end
 		-- Where the view is is not drawn: what asked to be told of it is the page's to show.
 		if done then
@@ -577,6 +592,31 @@ function act.keep_ui(done)
 		end
 		return false
 	end)
+end
+
+-- Whether the page has what the program kept of it (`act.start`): before that it has no tabs to tell.
+local synced = false
+-- The tabs and the one in front, as they were last looked at.
+local last_tabs = nil
+
+-- Tells the program where the view is as soon as its tabs are not what they were: one opened, closed,
+-- moved or brought to the front. The rest of where the view is (a caret, a place scrolled to) waits
+-- for the clock (`start_sync`), since it changes with every key. A page that begins again over a
+-- program that ran on (the terminal was started anew) has the tabs it is told then, so a tab opened a
+-- moment before is among them.
+function act.keep_tabs()
+	if not synced or S.handing_off ~= nil then
+		return
+	end
+	local paths = {}
+	for _, tab in S.tabs do
+		paths[#paths + 1] = tab.path
+	end
+	local now = table.concat(paths, "\n") .. "\n\n" .. (S.active or "")
+	if now ~= last_tabs then
+		last_tabs = now
+		act.keep_ui()
+	end
 end
 
 -- What the program says happens to the files (`changes`).
@@ -676,6 +716,7 @@ local function start_sync()
 		end
 		return kit.take(nil)
 	end)
+	synced = true
 end
 
 -- --- Starting --------------------------------------------------------------------------------------------
@@ -711,6 +752,14 @@ function act.start(boot)
 			end
 		end
 		S.tabs[#S.tabs + 1] = tab
+	end
+	-- A file the program holds changes of and that has no tab among those kept: one opened after the
+	-- page last said where it was, before it began again. Its tab comes after the others, so that what
+	-- is not saved is not out of sight.
+	for _, info in boot.buffers or {} do
+		if info.dirty and not docs.tab_of(info.path) then
+			S.tabs[#S.tabs + 1] = { path = info.path, status = "loading", info = info }
+		end
 	end
 	S.active = nil
 	act.list_dir("")

@@ -743,6 +743,72 @@ fn the_place_kept_for_a_file_comes_back_at_the_same_character() -> Result<(), Er
     Ok(())
 }
 
+/// The tabs are told to the program as they change, not at the clock's next two seconds: a page that
+/// begins again a moment after a tab came to the front, or was opened, has it.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn a_tab_is_told_as_it_changes_and_is_there_when_the_page_begins_again() -> Result<(), Error> {
+    let project = Project::new(&[
+        ("one.txt", "one\n"),
+        ("two.txt", "two\n"),
+        ("three.txt", "three\n"),
+    ]);
+    let session = project.session(&["one.txt", "two.txt"]);
+    let mut page = project.open(&session, WIDE)?;
+    assert_eq!(session.ui().active.as_deref(), Some("one.txt"));
+    // The other tab is brought to the front: the program has it with no time gone by.
+    let at = page.now();
+    page.press("ctrl+2")?;
+    assert_eq!(page.now(), at, "no clock told it");
+    assert_eq!(session.ui().active.as_deref(), Some("two.txt"));
+    // A third is opened, and the terminal is started anew at once, over the program that runs on.
+    go_to(&mut page, "three.txt")?;
+    drop(page);
+    assert_eq!(session.ui().tabs, ["one.txt", "two.txt", "three.txt"]);
+    let mut again = project.open(&session, WIDE)?;
+    wait(&mut again, |page| {
+        shown(page).is_some() && text(page) == "three\n"
+    })?;
+    assert!(
+        shows(&again, "one.txt") && shows(&again, "two.txt"),
+        "{:?}",
+        page_words(&again)
+    );
+    Ok(())
+}
+
+/// A file the program holds changes of has a tab in a page that begins again, though the page never
+/// said it had opened it: what is not saved is not out of sight.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn changes_not_saved_have_a_tab_in_a_page_that_was_never_told_of_it() -> Result<(), Error> {
+    let project = Project::new(&[("one.txt", "one\n"), ("two.txt", "two\n")]);
+    let session = project.session(&["one.txt", "two.txt"]);
+    let mut page = project.open(&session, WIDE)?;
+    page.press("ctrl+2")?;
+    wait(&mut page, |page| text(page) == "two\n")?;
+    let editor = shown(&page).expect("an editor");
+    page.caret_to(&editor, 0)?;
+    page.type_text("x")?;
+    wait(&mut page, |_| program_text(&session, "two.txt") == "xtwo\n")?;
+    drop(page);
+    // As if the page had gone before it said the tab: the program holds the changes, and what it
+    // keeps of the page has the other tab alone.
+    let mut kept = session.ui();
+    kept.tabs = vec!["one.txt".to_owned()];
+    kept.active = Some("one.txt".to_owned());
+    session.keep(kept);
+
+    let mut again = project.open(&session, WIDE)?;
+    wait(&mut again, |page| text(page) == "one\n")?;
+    assert!(shows(&again, "two.txt"), "{:?}", page_words(&again));
+    again.press("ctrl+2")?;
+    wait(&mut again, |page| text(page) == "xtwo\n")?;
+    // And the page says it has the tab, as it says any other.
+    assert_eq!(session.ui().tabs, ["one.txt", "two.txt"]);
+    Ok(())
+}
+
 /// A file that changed on disk in a character, where only its last byte differs, is changed there and
 /// no byte more, and what was done before can be undone.
 #[test]

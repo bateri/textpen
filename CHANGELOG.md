@@ -11,6 +11,10 @@ change what the previous one did.
 
 - **The tab strip has no scroll bar and fades out at an end where more tabs go on**, and the tab in front is brought clear of that fade. It needs a bateri whose kit has both; an older one shows the strip as before.
 
+### Fixed
+
+- **A tab opened a moment before the terminal starts anew is there after it.** The tabs were told to the program every two seconds, so one opened since was left out; a file with changes not saved now always has its tab.
+
 ## [0.10.0] - 2026-11-23
 
 ### Added
