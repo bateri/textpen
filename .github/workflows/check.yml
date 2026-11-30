@@ -1,4 +1,4 @@
-# The gate on every push to main and every pull request: `make check` (rustfmt and clippy, and the
+# The gate on every push to main and to a release branch, and every pull request: `make check` (rustfmt and clippy, and the
 # program's tests: its own, and the ones that run it in a pane under pencere's stand-in terminal), on
 # Linux and macOS. The page's tests join it when they are written (plan Phase 5).
 #
@@ -10,7 +10,7 @@ name: check
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
 
 permissions:

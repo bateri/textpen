@@ -2,7 +2,7 @@
 # (src/view/, a page of pencere's kit) and the pictures (src/assets/) carried in it by build.rs. The
 # gate, `make dev` and the steps of a release are here; RELEASING.md says in what order and why.
 # Nothing here needs Node but the release steps, which run tools/release.mjs.
-.PHONY: pin fmt lint test test-page test-features test-tools check-timing shots check build pencere-src pencere fake-host pencere-ref pencere-dir dev dist sums release-prepare release publish
+.PHONY: pin fmt lint test test-page test-features test-tools check-timing shots check build pencere-src pencere fake-host pencere-ref pencere-dir dev dist dist-fetch dist-ci pen-dist sums release-prepare release publish
 
 # pencere is pinned in one place, Cargo.lock (Cargo.toml names the release): the crate the program is
 # built on is of it, and so are the `pencere` command `make dev` runs textpen under and the stand-in
@@ -153,12 +153,12 @@ dev: pencere
 # silicon Macs and both Linux architectures, the Linux ones linked statically with musl (bateri, the
 # terminal that shows the editor, runs on Apple silicon only). Each target has two files, both built
 # with the profile of the file that is shipped (`--profile dist`, which `make build` is not): the
-# one with the drawing in it, textpen-<version>-<target>, which `install.sh` takes, and the smaller one
-# without it (`--no-default-features`), textpen-no-terminal-<version>-<target>, which bateri takes,
-# for it draws the editor itself. The two builds write the same target/<target>/dist/textpen, so each
-# is copied as soon as it is made. Each target is built on a machine of its own, with that target
-# added to the toolchain; `make sums` then names the six where they are together, and signs the
-# app.json that says what they are.
+# one with the drawing in it, textpen-<version>-<target>, which `install.sh` takes, and the smaller
+# one without it (`--no-default-features`), textpen-no-terminal-<version>-<target>, which bateri
+# takes, for it draws the editor itself. The two builds write the same target/<target>/dist/textpen,
+# so each is copied as soon as it is made. The files of a release are made by it on GitHub's
+# machines, one target on a runner of its own (dist-ci, below); `make sums` then names the six where
+# they are together, and signs the app.json that says what they are.
 TARGETS = aarch64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl
 PACKAGE_VERSION = $(shell sed -n 's/^version = "\(.*\)"$$/\1/p' Cargo.toml | head -n 1)
 
@@ -195,12 +195,45 @@ release-prepare:
 	@test -n "$(VERSION)" || { echo "usage: make release-prepare VERSION=<x.y.z>"; exit 2; }
 	node tools/release.mjs prepare $(VERSION)
 
-# release runs the gate and the release checks (dist/release holds the nine files of this
-# version, made after the release commit), then tags. Nothing is pushed.
-release: check
+# The files of a release are built on GitHub's machines by pencere's pen-dist workflow, which
+# .github/workflows/dist.yml calls at a commit of pencere, and taken here by that commit's
+# tools/pen-dist.mjs, fetched into .cache/pen-dist: what builds them and what takes them are of one
+# commit (RELEASING.md). The script runs where the signing key is, so it is taken only at a full
+# commit that pencere's main has: GitHub serves a fork's commit at the repository's own address too.
+# This block is the same in every pen.
+PEN_DIST_REF = $(shell sed -n 's|^ *uses: bateri/pencere/\.github/workflows/pen-dist\.yml@\([0-9a-f]\{40\}\)\( .*\)\{0,1\}$$|\1|p' .github/workflows/dist.yml)
+PEN_DIST = .cache/pen-dist/$(PEN_DIST_REF).mjs
+
+pen-dist:
+	@test "$(words $(PEN_DIST_REF))" = 1 || { echo "pen-dist: .github/workflows/dist.yml must call the pen-dist workflow once, at a full commit"; exit 1; }
+	@test -s "$(PEN_DIST)" || { \
+		status=$$(gh api "repos/bateri/pencere/compare/main...$(PEN_DIST_REF)" --jq .status) || exit 1; \
+		case "$$status" in behind|identical) ;; *) echo "pen-dist: $(PEN_DIST_REF) is not a commit of pencere's main ($$status)"; exit 1;; esac; \
+		mkdir -p .cache/pen-dist && \
+		curl -fsSL "https://raw.githubusercontent.com/bateri/pencere/$(PEN_DIST_REF)/tools/pen-dist.mjs" -o "$(PEN_DIST).part" && \
+		mv "$(PEN_DIST).part" "$(PEN_DIST)"; }
+
+# dist-ci pushes the release commit to release/v<version>, which starts the gate and the build on
+# GitHub, waits for the build, and takes its files into dist/release when their attestations say
+# the workflow built them from this commit. dist-fetch takes the files of a commit's newest green
+# build again (COMMIT=<sha>, HEAD; OUT=<dir>, dist/release). Both are steps of a release: run on
+# the maintainer's word.
+dist-ci: pen-dist
+	node "$(PEN_DIST)" release $(PACKAGE_VERSION)
+
+dist-fetch: pen-dist
+	node "$(PEN_DIST)" fetch $(if $(COMMIT),--commit $(COMMIT)) $(if $(OUT),--out $(OUT))
+
+# release takes the gate's result on GitHub for the release commit (check.yml, on Linux and macOS:
+# it ran when dist-ci pushed the commit) instead of running it here again, checks again that the
+# executables of dist/release were built from that commit, runs the release checks, then tags.
+# Nothing is pushed.
+release: pen-dist
+	node "$(PEN_DIST)" gate
 	node tools/release.mjs tag
 
-# publish pushes main and the tag, then makes the GitHub release with the nine files of
-# dist/release. Publishing: run on the maintainer's word.
+# publish pushes main and the tag, makes the GitHub release with the files of dist/release, and
+# deletes the release branch dist-ci pushed. Publishing: run on the maintainer's word.
 publish:
 	node tools/release.mjs publish
+	-@git push -q origin --delete release/v$(PACKAGE_VERSION) 2>/dev/null

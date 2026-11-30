@@ -1,0 +1,21 @@
+# The files of a release, built on GitHub's machines by pencere's pen-dist workflow, at the commit
+# of pencere below: each target on a runner of its own system and architecture, from nothing, by
+# `make dist`, and attested (RELEASING.md). `make dist-ci` starts it by pushing the release commit
+# to release/v<version>, and takes the files when their attestations hold. Nothing here signs,
+# tags or publishes, and a pushed tag starts nothing.
+name: dist
+
+on:
+  push:
+    branches: ["release/**"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dist:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: bateri/pencere/.github/workflows/pen-dist.yml@162a63f5d0bbae14d0ed9a826ad82971fbc30055
