@@ -7,6 +7,8 @@ change what the previous one did.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
 ### Changed
 
 - **The tab strip has no scroll bar.** Its edge fades out where more tabs go on (with bateri 0.35 or later).
