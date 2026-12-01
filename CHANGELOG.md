@@ -9,12 +9,12 @@ change what the previous one did.
 
 ### Changed
 
-- **The tab strip has no scroll bar and fades out at an end where more tabs go on**, and the tab in front is brought clear of that fade. It needs a bateri whose kit has both; an older one shows the strip as before.
+- **The tab strip has no scroll bar.** Its edge fades out where more tabs go on (with bateri 0.35 or later).
 
 ### Fixed
 
-- **textpen says why it stopped when the terminal took its view down**: `textpen: the editor stopped:` and the terminal's reason are left under the prompt, where before it ended with nothing said.
-- **A tab opened a moment before the terminal starts anew is there after it.** The tabs were told to the program every two seconds, so one opened since was left out; a file with changes not saved now always has its tab.
+- **textpen says why it stopped** when the terminal closed its view, instead of quitting without a word.
+- **A tab opened just before the terminal restarts is still there after it**, and a file with unsaved changes always keeps its tab.
 
 ## [0.10.0] - 2026-11-23
 
