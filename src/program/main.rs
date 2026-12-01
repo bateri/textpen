@@ -173,7 +173,16 @@ fn main() -> ExitCode {
     // However it ended: what is not saved is kept as drafts, and the page's state for next time.
     session.ending();
     let status = match outcome {
-        Ok(Outcome::Closed(closed)) if closed.by == EndedBy::Error => 1,
+        // The terminal took the editor down: what it said is the one trace of why, so it is left
+        // under the prompt rather than lost with the view.
+        Ok(Outcome::Closed(closed)) if closed.by == EndedBy::Error => {
+            let words = closed
+                .message
+                .as_deref()
+                .unwrap_or("the terminal gave no reason");
+            eprintln!("textpen: the editor stopped: {words}");
+            1
+        }
         Ok(outcome) => fallen_back
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

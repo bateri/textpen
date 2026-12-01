@@ -13,6 +13,7 @@ change what the previous one did.
 
 ### Fixed
 
+- **textpen says why it stopped when the terminal took its view down**: `textpen: the editor stopped:` and the terminal's reason are left under the prompt, where before it ended with nothing said.
 - **A tab opened a moment before the terminal starts anew is there after it.** The tabs were told to the program every two seconds, so one opened since was left out; a file with changes not saved now always has its tab.
 
 ## [0.10.0] - 2026-11-23
