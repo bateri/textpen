@@ -83,7 +83,7 @@ local function go(step)
 	end
 end
 
-add({ id = "compare", title = "Compare with Last Commit", category = "View", keys = "mod+shift+d",
+add({ id = "compare", title = "Compare with Last Commit", category = "View", keys = chords.compare,
 	when = function() return compare.active() or docs.active() ~= nil end,
 	run = function() compare.toggle(S.active) end })
 -- The folds of the comparison with the last commit are the page's: it folds the unchanged stretches of
@@ -247,9 +247,9 @@ add({ id = "close-all", title = "Close All Tabs", category = "Tabs", when = func
 	run = function() act.close_others(nil) end })
 add({ id = "reopen", title = "Reopen Closed Tab", category = "Tabs", keys = "mod+shift+t", when = function() return act.can_reopen() end,
 	run = function() act.reopen_closed() end })
-add({ id = "next-tab", title = "Next Tab", category = "Tabs", keys = { "ctrl+page_down", "ctrl+tab" }, when = function() return tab_count() > 1 end,
+add({ id = "next-tab", title = "Next Tab", category = "Tabs", keys = chords.next_tab, when = function() return tab_count() > 1 end,
 	run = function() act.cycle_tab(1) end })
-add({ id = "previous-tab", title = "Previous Tab", category = "Tabs", keys = { "ctrl+page_up", "ctrl+shift+tab" }, when = function() return tab_count() > 1 end,
+add({ id = "previous-tab", title = "Previous Tab", category = "Tabs", keys = chords.previous_tab, when = function() return tab_count() > 1 end,
 	run = function() act.cycle_tab(-1) end })
 add({ id = "move-tab-right", title = "Move Tab Right", category = "Tabs", keys = "ctrl+shift+page_down",
 	when = function() return tab_count() > 1 end, run = function() act.move_tab(1) end })
@@ -316,8 +316,8 @@ add({ id = "diff-decorations", title = "Toggle Changes in the Gutter", category 
 add({ id = "hide-ignored", title = "Toggle Ignored Files in the Tree", category = "View",
 	run = function() act.change_settings({ hideIgnored = not S.settings.hideIgnored }) end })
 add({ id = "indentation", title = "Indentation", category = "View", run = function() act.open_palette("indent") end })
-add({ id = "settings", title = "Settings", category = "textpen", keys = "mod+,", run = function() act.open_settings() end })
-add({ id = "help", title = "Keyboard Shortcuts", category = "textpen", keys = { "mod+shift+/", "mod+?" }, run = function() act.open_help() end })
+add({ id = "settings", title = "Settings", category = "textpen", keys = chords.settings, run = function() act.open_settings() end })
+add({ id = "help", title = "Keyboard Shortcuts", category = "textpen", keys = chords.help, run = function() act.open_help() end })
 add({ id = "shell", title = "Open a Shell Here", category = "textpen", keys = chords.shell,
 	when = function() return S.boot ~= nil and S.boot.handoff == true end, run = function() act.shell() end })
 add({ id = "quit", title = "Quit textpen", category = "textpen", keys = "ctrl+q", run = function() act.quit() end })

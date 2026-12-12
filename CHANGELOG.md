@@ -7,6 +7,11 @@ change what the previous one did.
 
 ## [Unreleased]
 
+### Changed
+
+- **On a Mac, keys that bateri keeps or a Turkish keyboard cannot press are others.** Fold and unfold are `⌃-` and `⌃+` (the comparison's too), the next and the previous tab `⌃PgDn` and `⌃PgUp` only, and every key is `⌘?` on every keyboard.
+- **On a Mac, Compare with Last Commit, Settings, Fold All and Unfold All have no key**: they are in the palette (`⌘K`, then `>`). Elsewhere they keep theirs.
+
 ## [0.11.0] - 2026-12-01
 
 ### Changed

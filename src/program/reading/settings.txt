@@ -23,9 +23,9 @@ commands:
   "Go: Switch to Open File" [cmd+e]
   "Go: Go to Line" [cmd+l]
   "View: Change Language"
-  "View: Compare with Last Commit" [shift+cmd+d]
-  "View: Collapse Unchanged Lines" [alt+cmd+[] (disabled)
-  "View: Show All Lines" [alt+cmd+]] (disabled)
+  "View: Compare with Last Commit"
+  "View: Collapse Unchanged Lines" [ctrl+-] (disabled)
+  "View: Show All Lines" [ctrl++, ctrl+=] (disabled)
   "Go: Go to Next Change" [alt+f5] (disabled)
   "Go: Go to Previous Change" [alt+shift+f5] (disabled)
   "Edit: Revert Change" [ctrl+shift+backspace] (disabled)
@@ -52,8 +52,8 @@ commands:
   "Tabs: Close Other Tabs"
   "Tabs: Close All Tabs"
   "Tabs: Reopen Closed Tab" [shift+cmd+t] (disabled)
-  "Tabs: Next Tab" [ctrl+page_down, ctrl+tab]
-  "Tabs: Previous Tab" [ctrl+page_up, ctrl+shift+tab]
+  "Tabs: Next Tab" [ctrl+page_down]
+  "Tabs: Previous Tab" [ctrl+page_up]
   "Tabs: Move Tab Right" [ctrl+shift+page_down]
   "Tabs: Move Tab Left" [ctrl+shift+page_up]
   "Tabs: Go to Tab 1" [ctrl+1]
@@ -78,8 +78,8 @@ commands:
   "View: Toggle Changes in the Gutter"
   "View: Toggle Ignored Files in the Tree"
   "View: Indentation"
-  "textpen: Settings" [cmd+,]
-  "textpen: Keyboard Shortcuts" [shift+cmd+/, cmd+?]
+  "textpen: Settings"
+  "textpen: Keyboard Shortcuts" [cmd+?]
   "textpen: Open a Shell Here" [cmd+j]
   "textpen: Quit textpen" [ctrl+q]
   "Search: Find" [cmd+f]
@@ -107,8 +107,8 @@ commands:
   "Edit: Outdent Line"
   "Edit: Fold"
   "Edit: Unfold"
-  "Edit: Fold All" [ctrl+alt+[]
-  "Edit: Unfold All" [ctrl+alt+]]
+  "Edit: Fold All"
+  "Edit: Unfold All"
   "Selection: Select All"
   "Selection: Add Next Occurrence" [ctrl+g]
   "Selection: Select All Occurrences" [shift+cmd+l]

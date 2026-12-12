@@ -20,6 +20,7 @@
 -- running from the lines on the left to the lines on the right (`band`). It stands in a zone with no
 -- height at the top of the change, so that it goes up and down with the text in the same frame.
 
+local chords = require("../lib/chords")
 local kit = require("../lib/kit")
 local text = require("../lib/text")
 local docs = require("./docs")
@@ -790,7 +791,7 @@ local function marks(cmp, tab, rid, list)
 		for _, stretch in list do
 			if not cmp.opened[stretch.old_at] then
 				mark(stretch.new_at + stretch.top - 1, "open:" .. stretch.old_at, "assets/icons/arrows-vertical.svg",
-					"Show " .. stretch.hidden .. " unchanged lines " .. kit.keys_of("mod+alt+]"))
+					"Show " .. stretch.hidden .. " unchanged lines " .. kit.keys_of(chords.unfold))
 			end
 		end
 	end
@@ -1371,9 +1372,9 @@ function compare.header(tab)
 	end
 	local tab_cmp = cmp
 	if tab_cmp.collapsed and #(tab_cmp.stretches or {}) > 0 then
-		right:child(kit.icon_button("compare-fold", "arrows-vertical", "Show All Lines", { keys = "ctrl+alt+]", size = 24 }))
+		right:child(kit.icon_button("compare-fold", "arrows-vertical", "Show All Lines", { keys = chords.unfold_all, size = 24 }))
 	elseif not tab_cmp.collapsed then
-		right:child(kit.icon_button("compare-fold", "fold", "Collapse Unchanged", { keys = "ctrl+alt+[", size = 24 }))
+		right:child(kit.icon_button("compare-fold", "fold", "Collapse Unchanged", { keys = chords.fold_all, size = 24 }))
 	end
 	right:child(kit.icon_button("compare-previous", "arrow-up", "Previous Change",
 		{ keys = "alt+shift+f5", size = 24, disabled = #groups == 0 }))

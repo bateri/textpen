@@ -6,6 +6,7 @@
 -- them is told to the library's context, which asks the editor for it.
 
 local kit = require("../lib/kit")
+local chords = require("../lib/chords")
 local docs = require("./docs")
 local changes = require("./changes")
 local compare = require("./compare")
@@ -42,7 +43,7 @@ local function open(doc, at, line)
 		after[#after + 1] = { key = "revert_change", title = "Revert Change", keys = "ctrl+shift+backspace" }
 	end
 	after[#after + 1] = {
-		key = "compare", title = (tab and tab.compare) and "Close Comparison" or "Compare with Last Commit", keys = "mod+shift+d",
+		key = "compare", title = (tab and tab.compare) and "Close Comparison" or "Compare with Last Commit", keys = chords.compare,
 	}
 	after[#after + 1] = { key = "palette", title = "Command Palette", keys = "f1" }
 	kit.gather(context:editor_menu(ID, {

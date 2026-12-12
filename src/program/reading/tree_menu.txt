@@ -27,7 +27,7 @@ prk3m4  button "New File ⌥⌘N"
 cvnjq9  button "Search in Files ⇧⌘F"
 2s1wv4  button "Show All Commands F1"
 d97td7  button "Open a Shell Here ⌘J"
-h9kbhs  button "Keyboard Shortcuts ⇧⌘/"
+h9kbhs  button "Keyboard Shortcuts ⌘?"
 fe28eq  button "Enter open"
 8fkhwp  button "A new"
 p9xhsy  button "R rename"
@@ -35,16 +35,16 @@ p9xhsy  button "R rename"
 r38rk6  button ". menu"
 91f06z  button "Esc editor"
 21mhdn  button "Shell here" [keys "⌘J"]
-fdwjaj  button "Keyboard shortcuts" [keys "⇧⌘/"]
+fdwjaj  button "Keyboard shortcuts" [keys "⌘?"]
 commands:
   "Go: Go to File" [cmd+k]
   "Go: Show All Commands" [f1]
   "Go: Switch to Open File" [cmd+e] (disabled)
   "Go: Go to Line" [cmd+l] (disabled)
   "View: Change Language" (disabled)
-  "View: Compare with Last Commit" [shift+cmd+d] (disabled)
-  "View: Collapse Unchanged Lines" [alt+cmd+[] (disabled)
-  "View: Show All Lines" [alt+cmd+]] (disabled)
+  "View: Compare with Last Commit" (disabled)
+  "View: Collapse Unchanged Lines" [ctrl+-] (disabled)
+  "View: Show All Lines" [ctrl++, ctrl+=] (disabled)
   "Go: Go to Next Change" [alt+f5] (disabled)
   "Go: Go to Previous Change" [alt+shift+f5] (disabled)
   "Edit: Revert Change" [ctrl+shift+backspace] (disabled)
@@ -71,8 +71,8 @@ commands:
   "Tabs: Close Other Tabs" (disabled)
   "Tabs: Close All Tabs" (disabled)
   "Tabs: Reopen Closed Tab" [shift+cmd+t] (disabled)
-  "Tabs: Next Tab" [ctrl+page_down, ctrl+tab] (disabled)
-  "Tabs: Previous Tab" [ctrl+page_up, ctrl+shift+tab] (disabled)
+  "Tabs: Next Tab" [ctrl+page_down] (disabled)
+  "Tabs: Previous Tab" [ctrl+page_up] (disabled)
   "Tabs: Move Tab Right" [ctrl+shift+page_down] (disabled)
   "Tabs: Move Tab Left" [ctrl+shift+page_up] (disabled)
   "Tabs: Go to Tab 1" [ctrl+1] (disabled)
@@ -97,8 +97,8 @@ commands:
   "View: Toggle Changes in the Gutter"
   "View: Toggle Ignored Files in the Tree"
   "View: Indentation"
-  "textpen: Settings" [cmd+,]
-  "textpen: Keyboard Shortcuts" [shift+cmd+/, cmd+?]
+  "textpen: Settings"
+  "textpen: Keyboard Shortcuts" [cmd+?]
   "textpen: Open a Shell Here" [cmd+j]
   "textpen: Quit textpen" [ctrl+q]
   "Search: Find" [cmd+f]
@@ -126,8 +126,8 @@ commands:
   "Edit: Outdent Line" (disabled)
   "Edit: Fold" (disabled)
   "Edit: Unfold" (disabled)
-  "Edit: Fold All" [ctrl+alt+[] (disabled)
-  "Edit: Unfold All" [ctrl+alt+]] (disabled)
+  "Edit: Fold All" (disabled)
+  "Edit: Unfold All" (disabled)
   "Selection: Select All" (disabled)
   "Selection: Add Next Occurrence" [ctrl+g] (disabled)
   "Selection: Select All Occurrences" [shift+cmd+l] (disabled)

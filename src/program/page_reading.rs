@@ -167,7 +167,7 @@ fn the_page_is_read_in_its_states() {
 
     // The settings sheet, the second row chosen.
     let (_project, _session, mut page) = open_on(&SERVER_AND_README, WIDE);
-    page.press("cmd+,").expect("the settings");
+    page.command("settings").expect("the settings");
     page.advance(0.3).expect("a moment");
     page.press("down").expect("down");
     page.advance(0.3).expect("a moment");
@@ -175,7 +175,7 @@ fn the_page_is_read_in_its_states() {
 
     // The sheet of keys, filtered.
     let (_project, _session, mut page) = open_on(&SERVER_AND_README, WIDE);
-    page.press("cmd+shift+/").expect("the keys");
+    page.press("cmd+?").expect("the keys");
     page.advance(0.3).expect("a moment");
     check("keys", &mut page);
     page.type_text("close tab").expect("the filter");
@@ -239,4 +239,24 @@ fn the_page_is_read_in_its_states() {
     // With no file open: the start page.
     let (_project, _session, mut page) = open_on(&[], PANE);
     check("start", &mut page);
+}
+
+/// The keys the page binds are keys a person presses as they are written on every keyboard the kit holds a
+/// page to (US and Turkish QWERTY PC; `pencere test` holds a Lua pen's page to the same): not a sign that one
+/// of them types with ⌥ only, not a sign ⌥ changes, not a key bateri keeps, not two keys one press makes. The
+/// commands and the editor's keys are bound whether or not the state of the page lets them act.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn the_keys_the_page_binds_are_keys_on_every_keyboard() {
+    let (_project, _session, page) = open_on(&SERVER_AND_README, WIDE);
+    let found: Vec<String> = page
+        .check_keys()
+        .into_iter()
+        .map(|(problem, source)| format!("  {problem} (bound by {source})"))
+        .collect();
+    assert!(
+        found.is_empty(),
+        "the page binds keys that are not keys on every keyboard:\n{}",
+        found.join("\n")
+    );
 }

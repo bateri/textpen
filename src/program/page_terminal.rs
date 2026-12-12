@@ -238,6 +238,42 @@ fn a_linux_keyboard_edits_saves_goes_to_files_finds_and_changes_tabs_with_ctrl()
             page.press("escape")?;
             page.advance(0.3)?;
         }
+        // A terminal that does not say which key a character is on sends Ctrl+Shift+/ as `/` with Shift and
+        // Ctrl held (no base character): the sheet opens on that too, as it did before a Mac's ⌘? was named.
+        page.key(pencere_view::Press::new(
+            pencere_view::Key::Character('/'),
+            pencere_view::Mods {
+                control: true,
+                shift: true,
+                ..pencere_view::Mods::default()
+            },
+        ))?;
+        page.advance(0.5)?;
+        assert!(
+            page_words(&page).iter().any(|word| word.contains("Ctrl+")),
+            "{size:?}: the sheet of keys opens on Ctrl+Shift+/ sent as a slash"
+        );
+        page.press("escape")?;
+        page.advance(0.3)?;
+        // The settings are Ctrl+, where there is no ⌘, for the host to keep; the tabs go by Ctrl+Tab and
+        // Ctrl+Shift+Tab as well as Ctrl+PageDown and Ctrl+PageUp.
+        page.press("ctrl+,")?;
+        page.advance(0.5)?;
+        assert!(
+            page_words(&page)
+                .iter()
+                .any(|word| word.contains("Settings")),
+            "{size:?}: Ctrl+, opens the settings: {:?}",
+            page_words(&page)
+        );
+        page.press("escape")?;
+        page.advance(0.3)?;
+        page.press("alt+2")?;
+        wait(&mut page, |page| text(page).starts_with("# Lantern"))?;
+        page.press("ctrl+shift+tab")?;
+        wait(&mut page, |page| text(page) == before)?;
+        page.press("ctrl+tab")?;
+        wait(&mut page, |page| text(page).starts_with("# Lantern"))?;
     }
     Ok(())
 }

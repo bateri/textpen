@@ -56,7 +56,7 @@ pub(crate) fn drawn(page: &Page) -> bool {
 
 /// The file shown is compared, and it is laid out.
 fn compared(page: &mut Page) -> Result<(String, String), Error> {
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(page, drawn)?;
     page.advance(0.5)?;
     page.settle()?;
@@ -342,7 +342,7 @@ fn the_gaps_are_hatched_on_both_sides_far_down_a_file() -> Result<(), Error> {
     let session = project.session(&["src/long.ts"]);
     let mut page = project.open(&session, WIDE)?;
     let (left, right) = compared(&mut page)?;
-    page.press("ctrl+alt+]")?;
+    page.command("unfold-all")?;
     page.advance(0.5)?;
     page.settle()?;
     let row = extent(&page, &right).0 / 600.0;
@@ -362,7 +362,7 @@ fn the_gaps_are_hatched_on_both_sides_far_down_a_file() -> Result<(), Error> {
                         && figure.rect.y < room.y + room.h
                         && figure.rect.y + figure.rect.h > room.y =>
                 {
-                    Some(figure.clip.intersect(figure.rect))
+                    Some(figure.clip.intersect(figure.rect).rect)
                 }
                 _ => None,
             })
@@ -444,7 +444,7 @@ fn a_tall_gap_is_hatched_where_it_shows() -> Result<(), Error> {
     let session = project.session(&["src/long.ts"]);
     let mut page = project.open(&session, WIDE)?;
     let (left, right) = compared(&mut page)?;
-    page.press("ctrl+alt+]")?;
+    page.command("unfold-all")?;
     page.advance(0.5)?;
     page.settle()?;
     let height = extent(&page, &right).0;
@@ -459,7 +459,7 @@ fn a_tall_gap_is_hatched_where_it_shows() -> Result<(), Error> {
         .iter()
         .filter_map(|item| match item {
             Paint::Figure(figure) if figure.rect.x <= room.x + 1.0 && figure.rect.w > 100.0 => {
-                Some(figure.clip.intersect(figure.rect))
+                Some(figure.clip.intersect(figure.rect).rect)
             }
             _ => None,
         })
@@ -650,7 +650,7 @@ fn closing_the_comparison_leaves_the_editor_as_it_was() -> Result<(), Error> {
     })?;
     assert_eq!(crate::page_changes::marks(&page), before);
     // The tab's button shows it, and the same button begins it again.
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(&mut page, drawn)?;
     page.click("toggle-compare")?;
     page.advance(0.3)?;
@@ -732,7 +732,7 @@ fn where_nothing_can_be_laid_out_side_by_side_the_page_says_why() -> Result<(), 
     let project = lantern();
     let session = project.session(&["src/server.ts"]);
     let mut page = project.open(&session, WIDE)?;
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(&mut page, |page| {
         shows(page, "not in the project's git repository")
     })?;
@@ -748,7 +748,7 @@ fn where_nothing_can_be_laid_out_side_by_side_the_page_says_why() -> Result<(), 
     project.write("blob.dat", "text now\n");
     let session = project.session(&["blob.dat"]);
     let mut page = project.open(&session, WIDE)?;
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(&mut page, |page| shows(page, "is not text"))?;
     // More lines than are compared.
     let old = "x\n".repeat(50_001);
@@ -759,7 +759,7 @@ fn where_nothing_can_be_laid_out_side_by_side_the_page_says_why() -> Result<(), 
     project.write("long.txt", &new);
     let session = project.session(&["long.txt"]);
     let mut page = project.open(&session, WIDE)?;
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(&mut page, |page| shows(page, "too large to compare"))?;
     Ok(())
 }
@@ -1453,13 +1453,13 @@ fn what_is_the_same_is_folded_on_both_sides_alike_and_a_stretch_opens_on_both_to
     assert_aligned(&page, &left, &right, &old, &new, 8);
     // Fold them all again (a key of the page's: the editor's own would fold one side), then show them all.
     page.focus_editor(&right)?;
-    page.press("cmd+alt+[")?;
+    page.press("ctrl+-")?;
     page.advance(0.5)?;
     page.settle()?;
     let again = extent(&page, &right).0;
     assert!((again - folded).abs() < 0.5, "{again} and {folded}");
     assert_aligned(&page, &left, &right, &old, &new, 4);
-    page.press("ctrl+alt+]")?;
+    page.command("unfold-all")?;
     page.advance(0.5)?;
     page.settle()?;
     let (l, r) = (extent(&page, &left), extent(&page, &right));
@@ -1469,7 +1469,7 @@ fn what_is_the_same_is_folded_on_both_sides_alike_and_a_stretch_opens_on_both_to
         l.0,
         r.0
     );
-    page.press("cmd+alt+[")?;
+    page.press("ctrl+-")?;
     page.advance(0.5)?;
     page.settle()?;
     // The next change: where it goes is in view.
@@ -1761,7 +1761,7 @@ fn a_comparison_asked_for_during_a_save_is_laid_out_after_it() -> Result<(), Err
     page.advance(0.5)?;
     page.settle()?;
     page.press("cmd+s")?;
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(&mut page, drawn)?;
     Ok(())
 }
@@ -1776,7 +1776,7 @@ fn lines_typed_in_a_new_empty_file_are_lined_up_with_the_empty_commit() -> Resul
     project.write("empty.txt", "");
     let session = project.session(&["empty.txt"]);
     let mut page = project.open(&session, WIDE)?;
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(&mut page, |page| left_of(page).is_some())?;
     page.advance(0.5)?;
     page.settle()?;
@@ -1825,7 +1825,7 @@ fn a_change_and_a_stretch_are_reached_from_the_keyboard() -> Result<(), Error> {
     let folded = markers(&page, "open:").len();
     assert!(folded > 1, "{folded} stretches");
     // The caret is on the first line, the one the first stretch folds from.
-    page.press("cmd+alt+]")?;
+    page.press("ctrl++")?;
     wait(&mut page, |page| markers(page, "open:").len() == folded - 1)?;
     page.advance(0.5)?;
     page.settle()?;
@@ -1841,7 +1841,7 @@ fn a_change_and_a_stretch_are_reached_from_the_keyboard() -> Result<(), Error> {
     page.press("alt+f5")?;
     page.advance(0.2)?;
     page.settle()?;
-    page.press("cmd+alt+]")?;
+    page.press("ctrl++")?;
     wait(&mut page, |page| markers(page, "open:").is_empty())?;
     Ok(())
 }
@@ -1884,7 +1884,7 @@ fn the_buttons_that_stay_down_say_whether_they_are_to_a_screen_reader() -> Resul
     let off = told_of(&page, "toggle-compare");
     assert_eq!((off.role, off.state.checked), (Switch, Some(false)));
     assert_eq!(off.words, "Comparison with last commit");
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(&mut page, drawn)?;
     let on = told_of(&page, "toggle-compare");
     assert_eq!((on.role, on.state.checked), (Switch, Some(true)));

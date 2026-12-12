@@ -31,12 +31,24 @@ chords.select_line = pick("mod+i", "alt+l")
 chords.join_lines = pick("ctrl+j", "alt+j")
 chords.redo = pick("mod+shift+z", "mod+y")
 chords.comment = "mod+/"
--- Folding: the editor's keys on a Mac; elsewhere the page binds them in the editor (`area.lua`), as the
--- terminal sends them: Shift with a sign is the character it makes (`{`), where it says so.
-chords.fold = pick("mod+alt+[", { "mod+shift+[", "mod+{" })
-chords.unfold = pick("mod+alt+]", { "mod+shift+]", "mod+}" })
-chords.fold_all = pick("ctrl+alt+[", "mod+alt+[")
-chords.unfold_all = pick("ctrl+alt+]", "mod+alt+]")
+-- Folding: the editor's keys on a Mac (⌃- folds, ⌃+ and ⌃= unfold: keys every keyboard has, which no ⌥
+-- sign needs); elsewhere the page binds them in the editor (`area.lua`), as the terminal sends them: Shift
+-- with a sign is the character it makes (`{`), where it says so. Fold All and Unfold All have a key only
+-- elsewhere: on a Mac a key for them would need ⌥ with a sign, which a Turkish keyboard types differently
+-- (they are in the palette).
+chords.fold = pick("ctrl+-", { "mod+shift+[", "mod+{" })
+chords.unfold = pick({ "ctrl++", "ctrl+=" }, { "mod+shift+]", "mod+}" })
+chords.fold_all = pick(nil, "mod+alt+[")
+chords.unfold_all = pick(nil, "mod+alt+]")
+-- Keys the host keeps on a Mac (bateri's Settings ⌘, Split Down ⇧⌘D, next tab ⌃Tab), which a Turkish
+-- keyboard also cannot press as they were written (⇧⌘/): the page has none there, and elsewhere, where the
+-- terminal has no such keys, they stay. The help is ⌘? on a Mac, and where a terminal sends the key and not
+-- the character the keys make, Ctrl+Shift+/ as well.
+chords.settings = pick(nil, "mod+,")
+chords.compare = pick(nil, "mod+shift+d")
+chords.next_tab = pick("ctrl+page_down", { "ctrl+page_down", "ctrl+tab" })
+chords.previous_tab = pick("ctrl+page_up", { "ctrl+page_up", "ctrl+shift+tab" })
+chords.help = pick("mod+?", { "mod+?", "mod+shift+/" })
 
 -- The occurrences of what is selected, and the pages and matches of a PDF.
 chords.select_next = pick("ctrl+g", "mod+d")

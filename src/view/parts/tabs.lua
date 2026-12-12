@@ -3,6 +3,7 @@
 -- were seen, ⌃W closes one.
 
 local kit = require("../lib/kit")
+local chords = require("../lib/chords")
 local text = require("../lib/text")
 local files = require("../lib/files")
 local docs = require("./docs")
@@ -162,7 +163,7 @@ function tabs.view(docked)
 	if active and (changed or compare.active(active)) then
 		local on = compare.active(active)
 		right:child(kit.icon_button("toggle-compare", "file-diff", on and "Close Comparison" or "Compare with Last Commit",
-			{ keys = "mod+shift+d", pressed = on, name = "Comparison with last commit" }))
+			{ keys = chords.compare, pressed = on, name = "Comparison with last commit" }))
 	end
 	if active and act.is_markdown(active) then
 		local on = text.index_of(S.preview, active) ~= nil

@@ -302,14 +302,14 @@ fn the_pictures_of_the_overlays() -> Result<(), Error> {
     keep(&page, "palette_open_files");
     // The settings sheet, the second row chosen, and the sheet of keys, filtered.
     let mut page = fresh()?;
-    page.press("cmd+,")?;
+    page.command("settings")?;
     page.advance(0.5)?;
     keep(&page, "settings_first");
     page.press("down")?;
     page.advance(0.3)?;
     keep(&page, "settings");
     let mut page = fresh()?;
-    page.press("cmd+shift+/")?;
+    page.press("cmd+?")?;
     page.advance(0.5)?;
     keep(&page, "keys");
     page.type_text("close tab")?;
@@ -335,7 +335,7 @@ fn the_pictures_of_the_overlays() -> Result<(), Error> {
     let project = lantern();
     with_git(&project);
     let mut page = open(&project, &tabs, PANE, &fonts)?;
-    page.press("cmd+,")?;
+    page.command("settings")?;
     page.advance(0.5)?;
     keep(&page, "settings_80x24");
     let mut page = open(&project, &["README.md"], PANE, &fonts)?;
@@ -500,7 +500,7 @@ fn the_pictures_of_the_comparison_in_the_docs() -> Result<(), Error> {
     let project = lantern();
     with_changed_server(&project);
     let mut page = open(&project, &["src/server.ts"], (1280.0, 800.0), &fonts)?;
-    page.press("cmd+shift+d")?;
+    page.command("compare")?;
     wait(&mut page, drawn)?;
     page.advance(1.0)?;
     page.settle()?;
@@ -538,7 +538,7 @@ fn the_pictures_of_the_comparison() -> Result<(), Error> {
         let project = lantern();
         with_changed_server(&project);
         let mut page = open(&project, &["src/server.ts"], size, &fonts)?;
-        page.press("cmd+shift+d")?;
+        page.command("compare")?;
         wait(&mut page, drawn)?;
         page.advance(1.0)?;
         page.settle()?;
@@ -565,7 +565,7 @@ fn the_pictures_of_the_comparison() -> Result<(), Error> {
                 ),
         );
         let mut page = open(&project, &["src/long.ts"], size, &fonts)?;
-        page.press("cmd+shift+d")?;
+        page.command("compare")?;
         wait(&mut page, drawn)?;
         page.advance(1.0)?;
         page.settle()?;

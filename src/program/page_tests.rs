@@ -2324,7 +2324,7 @@ fn the_pane_is_handed_to_a_shell_and_the_page_comes_back_saying_so() -> Result<(
     Ok(())
 }
 
-/// ⌘, shows the settings, each changed with Space and kept by the program; ⇧⌘/ shows the keys,
+/// The settings are opened by the command, each changed with Space and kept by the program; ⌘? shows the keys,
 /// filtered as they are typed.
 #[test]
 #[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
@@ -2332,7 +2332,7 @@ fn the_settings_are_changed_and_kept_and_the_keys_are_listed() -> Result<(), Err
     let project = lantern();
     let session = project.session(&["src/server.ts"]);
     let mut page = project.open(&session, WIDE)?;
-    page.press("cmd+,")?;
+    page.command("settings")?;
     assert!(shows(&page, "Show whitespace"), "{:?}", page_words(&page));
     for _ in 0..4 {
         page.press("down")?;
@@ -2341,7 +2341,7 @@ fn the_settings_are_changed_and_kept_and_the_keys_are_listed() -> Result<(), Err
     page.press("escape")?;
     page.advance(1.0)?;
     assert_eq!(settings_of(&session)["whitespace"], "boundary");
-    page.press("cmd+shift+/")?;
+    page.press("cmd+?")?;
     assert!(shows(&page, "Save All"), "{:?}", page_words(&page));
     page.type_text("close tab")?;
     assert!(
@@ -2386,7 +2386,7 @@ fn the_text_size_keys_ask_the_terminal_for_a_larger_page_and_it_is_kept() -> Res
     }
     assert_eq!(page.text_size(), -4, "no smaller");
     // The settings' row goes round like the others, so a click at the end is not lost.
-    page.press("cmd+,")?;
+    page.command("settings")?;
     for _ in 0..8 {
         page.press("down")?;
     }
@@ -2628,7 +2628,7 @@ fn a_field_opens_with_its_text_selected_and_the_keyboard_in_it() -> Result<(), E
     assert_eq!(page.field_selection("dialog-input"), Some(4..10));
     page.press("escape")?;
     // The sheet of keys.
-    page.press("cmd+shift+/")?;
+    page.press("cmd+?")?;
     assert!(keyboard_is_in(&page, "help-filter"), "{:?}", page.focus());
     Ok(())
 }
@@ -2660,7 +2660,7 @@ fn a_page_opened_on_a_file_starts_without_the_sidebar_and_leaves_the_kept_settin
     assert!(page.bounds("sidebar").is_none(), "its own button hides it");
 
     // Another setting is kept, with the sidebar as the run has it, and the sidebar is not changed.
-    page.press("cmd+,")?;
+    page.command("settings")?;
     for _ in 0..4 {
         page.press("down")?;
     }
@@ -2831,7 +2831,7 @@ fn the_pointer_over_what_is_over_the_page_says_what_is_under_it() -> Result<(), 
     );
     page.press("escape")?;
     // The sheet of keys.
-    page.press("cmd+shift+/")?;
+    page.press("cmd+?")?;
     page.settle()?;
     let sheet = page.bounds("sheet-box").expect("the sheet");
     let field = page.bounds("help-filter").expect("the field");
@@ -3023,7 +3023,7 @@ fn the_setting_the_keys_come_to_is_in_view() -> Result<(), Error> {
     let project = lantern();
     let session = project.session(&[]);
     let mut page = project.open(&session, PANE)?;
-    page.press("cmd+,")?;
+    page.command("settings")?;
     for _ in 0..8 {
         page.press("down")?;
     }
@@ -3116,12 +3116,12 @@ fn a_command_is_done_by_each_of_its_keys_and_a_menu_shows_its_keys() -> Result<(
     let session = project.session(&["src/server.ts", "README.md", "config.yaml"]);
     let mut page = project.open(&session, WIDE)?;
     let in_front = |page: &Page| page_words(page).iter().any(|word| word == "config.yaml");
-    page.press("ctrl+tab")?;
+    page.press("ctrl+page_down")?;
     wait(&mut page, |page| text(page).starts_with("# Lantern"))?;
     page.press("ctrl+page_down")?;
     wait(&mut page, |page| text(page).starts_with("# ports"))?;
     assert!(in_front(&page));
-    page.press("ctrl+shift+tab")?;
+    page.press("ctrl+page_up")?;
     wait(&mut page, |page| text(page).starts_with("# Lantern"))?;
     page.press("ctrl+page_up")?;
     wait(&mut page, |page| text(page) == SERVER)?;
@@ -3201,7 +3201,7 @@ fn the_line_commands_are_the_editors() -> Result<(), Error> {
     );
     go_to(&mut page, "blocks.py")?;
     let editor = shown(&page).expect("an editor");
-    page.press("ctrl+alt+[")?;
+    page.command("fold-all")?;
     page.advance(0.5)?;
     assert_eq!(
         page.editor(&editor).map(|buffer| buffer.folded().len()),
@@ -4029,7 +4029,7 @@ fn the_settings_row_that_is_chosen_is_the_one_the_page_says_is() -> Result<(), E
     let project = lantern();
     let session = project.session(&["README.md"]);
     let mut page = project.open(&session, WIDE)?;
-    page.press("cmd+,")?;
+    page.command("settings")?;
     page.advance(0.3)?;
     assert!(shows(&page, "Settings"), "{:?}", page_words(&page));
     let chosen = |page: &Page| -> Vec<usize> {
@@ -4101,15 +4101,21 @@ fn the_dimmed_part_around_a_sheet_a_dialog_and_the_palette_is_a_layer_that_is_no
     let session = project.session(&["README.md", "src/server.ts"]);
     let mut page = project.open(&session, WIDE)?;
     let scenes: [(&str, &str, &str, bool); 6] = [
-        ("cmd+,", "sheet-scrim", "Settings", false),
-        ("cmd+shift+/", "sheet-scrim", "Keyboard shortcuts", false),
+        ("command settings", "sheet-scrim", "Settings", false),
+        ("cmd+?", "sheet-scrim", "Keyboard shortcuts", false),
         ("cmd+alt+n", "dialog-scrim", "New file", false),
         ("f1", "palette-scrim", "Commands", true),
         ("cmd+k", "palette-scrim", "Files", true),
         ("cmd+e", "palette-scrim", "Open", true),
     ];
     for (keys, scrim, title, closes) in scenes {
-        page.press(keys)?;
+        // Settings has no key: it is asked for as the palette asks for it.
+        match keys.strip_prefix("command ") {
+            Some(command) => page.command(command)?,
+            None => {
+                page.press(keys)?;
+            }
+        }
         page.advance(0.3)?;
         let reading = page.reading().text();
         assert!(
@@ -4139,6 +4145,28 @@ fn the_dimmed_part_around_a_sheet_a_dialog_and_the_palette_is_a_layer_that_is_no
         page.press("escape")?;
         page.advance(0.3)?;
         assert!(page.bounds(scrim).is_none(), "{keys}: escape closes it");
+    }
+    Ok(())
+}
+
+/// The sheet of keys is ⌘? as it is written, on every keyboard the kit holds a page to: ⇧⌘/ on a US keyboard, ⇧⌘ and
+/// the key right of 0 on a Turkish Q (which has no `/` of its own to press with ⇧).
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn the_sheet_of_keys_is_command_question_mark_on_every_keyboard() -> Result<(), Error> {
+    for layout in pencere_drive::keyboards::Layout::all() {
+        let project = lantern();
+        let session = project.session(&["README.md"]);
+        let mut page = project.open(&session, WIDE)?;
+        page.press_on("cmd+?", layout)?;
+        page.advance(0.3)?;
+        assert!(
+            page.reading()
+                .text()
+                .contains("dialog \"Keyboard shortcuts\""),
+            "{}: the sheet is not open",
+            layout.title()
+        );
     }
     Ok(())
 }

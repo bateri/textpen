@@ -111,7 +111,7 @@ to close it. The original is what git's index keeps of the file, so a change you
 longer marked, and a file git does not keep has no marks. They follow what you type, and the
 setting `Changes in the gutter` (or Toggle Changes in the Gutter) turns them off.
 
-**A file beside the last commit.** `⇧⌘D`, the button at the end of the tab strip or Compare with
+**A file beside the last commit.** The button at the end of the tab strip or Compare with
 Last Commit in the palette shows the file in two columns, as a git client does: what the last
 commit keeps of it on the left, which cannot be changed, and the file itself on the right, which is
 its own editor, so that you type, undo and save as ever. The lines that differ are in colour (red
@@ -119,8 +119,8 @@ taken away, green added, blue changed, and in a changed line the words that diff
 has fewer lines has a hatched gap, so that the same lines stand at the same height, the colour of
 a change crosses from one side to the other between them, and the two
 scroll together, down and across. The long stretches that did not change are folded on both
-sides, three lines kept either side of a change, and the arrows beside one open it (`⌘⌥]` at the
-caret, `⌃⌥]` shows every line, `⌃⌥[` folds them again); a caret that goes into one, with Find or Go
+sides, three lines kept either side of a change, and the arrows beside one open it (`⌃+` at the
+caret, or every line where the caret is on none; `⌃-` folds them again); a caret that goes into one, with Find or Go
 to Line, opens it too. A chevron at the first line of a change takes it back (`⌃⇧⌫`): the lines as
 the commit has them replace it, as one edit that `⌘Z` undoes. The header names the commit, counts
 the changes (`1 of 5`) and goes to the next and the previous (`⌥F5`, `⇧⌥F5`); `Esc` closes it. A
@@ -265,14 +265,14 @@ type `@`, `#`, `[` or `{`.
 | `⌘L`                       | go to a line                                                              |
 | `⌃G`, `⇧⌘L`, `⌃⇧↑` `⌃⇧↓`   | add the next match, every match, a cursor above or below                  |
 | `⌘/`, `⌥↑` `⌥↓`, `⇧⌘K`     | comment, move the line, delete it (`⌃⇧K` too)                             |
-| `⌘I`, `⌃J`, `⌃⌥[`          | select the line, join lines, fold all                                     |
+| `⌘I`, `⌃J`, `⌃-` `⌃+`       | select the line, join lines, fold and unfold                              |
 | `⌥F5`, `⇧⌥F5`              | the next and the previous change against git, with its peek (`⌃⇧⌫` reverts it), or in the comparison |
-| `⇧⌘D`, `⇧⌘G`               | the file beside the last commit, the panel of the changed files           |
-| `⌘⌥]`, `⌃⌥]`, `⌃⌥[`        | in the comparison, open the stretch at the caret, show every line, fold   |
+| `⇧⌘G`                      | the panel of the changed files                                            |
+| `⌃+`, `⌃-`                 | in the comparison, open the stretch at the caret (every line where there is none), fold them again |
 | `⇧F10`                     | the editor's right-click menu, at the caret                               |
 | `⇧⌘V`                      | the preview of a Markdown file                                            |
 | `⌘+`, `⌘-`, `⌘0`           | in a picture or a PDF: larger, smaller, fit; in text: its size, a point a step |
-| `⌘,`, `⇧⌘/`                | the settings, every key                                                   |
+| `⌘?`                       | every key                                                                 |
 | `⌘J`                       | a shell in the project, in this pane                                      |
 | `⌃Q`                       | quit, asking about what is not saved                                      |
 
@@ -305,10 +305,11 @@ send Shift or Alt with Ctrl without the Kitty keyboard protocol) is another, or 
 | `⌘I`, `⌃J`                    | `Alt+L` selects the line, `Alt+J` joins lines               |
 | `⌃G` (the next match)         | `Ctrl+D`                                                    |
 | `⌘G`, `⇧⌘G` in a PDF          | `F3`, `Shift+F3`; `Ctrl+G` goes to a page                   |
-| `⌘⌥]`, `⌃⌥[` folds            | `Ctrl+Shift+[` and `Ctrl+Shift+]`; `Ctrl+Alt+[` and `]` all |
+| `⌃-` `⌃+` folds               | `Ctrl+Shift+[` and `Ctrl+Shift+]`; `Ctrl+Alt+[` and `]` all |
 | `⌃1`–`⌃9`                     | `Alt+1`–`Alt+9`                                             |
 | `⌥⌘C`, `⌥⌘W`, `⌥⌘R`, `⌘⏎`     | `Alt+C`, `Alt+W`, `Alt+R` (case, words, pattern), `Alt+⏎`  |
 | `⌘J`                          | `Ctrl+Alt+T`, a shell in the project                        |
+| the palette only            | `Ctrl+,` the settings, `Ctrl+Shift+D` the file beside the last commit, `Ctrl+Tab` and `Ctrl+Shift+Tab` the tabs too |
 
 The keys with Shift or Alt beside Ctrl (`Ctrl+Shift+C`) arrive only from a terminal with the Kitty keyboard
 protocol (Ghostty, kitty); from another, `Ctrl+Shift+C` is `Ctrl+C` and ends textpen, so copy

@@ -252,7 +252,7 @@ function status.view()
 	if S.boot and S.boot.handoff and S.layout ~= "narrow" then
 		row:child(kit.icon_button("status-shell", "terminal-2", "Shell here", { keys = chords.shell, size = 20, icon = 13 }))
 	end
-	row:child(kit.icon_button("status-help", "help-circle", "Keyboard shortcuts", { keys = "mod+shift+/", size = 20, icon = 13 }))
+	row:child(kit.icon_button("status-help", "help-circle", "Keyboard shortcuts", { keys = "mod+?", size = 20, icon = 13 }))
 	return b.div():col():no_shrink():child(kit.rule_x()):child(row)
 end
 
