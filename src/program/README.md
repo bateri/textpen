@@ -95,7 +95,7 @@ Nothing is skipped.
   a file over 2 MiB is not searched; a search stops at 2,000 matches.
 - **A search** runs on a thread of its own, as every call does, and stops when the page gives it up.
 - **The `changes` topic** looks every two seconds while it is subscribed: a `stat` of each listed
-  directory and open file, and `git status` at most every two and a half seconds. A watch of the
+  directory, open file and picture shown, and `git status` at most every two and a half seconds. A watch of the
   system's (`notify`) would not see git's own state change, nor a disk shared over the network, and
   would hold a watch for every directory the page ever listed.
 - **git** is asked with `GIT_OPTIONAL_LOCKS=0`, so that the program's `git status` never takes the

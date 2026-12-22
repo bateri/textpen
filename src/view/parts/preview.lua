@@ -79,7 +79,7 @@ local function image_for(tab, room)
 			if coming then
 				return uploads.placeholder(coming)
 			end
-			local picture = pictures.named_in(tab, src)
+			local picture, before = pictures.named_in(tab, src)
 			if not picture then
 				local words = (alt ~= nil and alt ~= "") and alt or src or ""
 				return b.text(words):color("dim"):wrap()
@@ -92,7 +92,7 @@ local function image_for(tab, room)
 			if title and title ~= "" then
 				element:tip(title)
 			end
-			return element
+			return pictures.over(before, element, w, h)
 		end
 	end
 	return drawing.image

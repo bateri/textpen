@@ -1,10 +1,10 @@
 //! The `changes` topic: the disk and git, as they change. The page is told one value at once and
 //! then one only when something differs from what it was told: the open files that changed on disk,
-//! the listed directories that did, what each repository says when it changed, and a hand-off of the
-//! pane the terminal could not make.
+//! the listed directories and the pictures shown that did, what each repository says when it
+//! changed, and a hand-off of the pane the terminal could not make.
 //!
 //! It looks every two seconds while it is subscribed, on a thread of its own. Looking is a `stat` of
-//! each listed directory and open file and, every few seconds, a `git status`: a watch of the
+//! each listed directory, open file and picture shown and, every few seconds, a `git status`: a watch of the
 //! system's would not see git's own state change, nor a disk shared over the network, and would
 //! cost a watch for every directory the page ever listed.
 //!
@@ -20,6 +20,7 @@ use serde::Serialize;
 
 use crate::project::git::GitInfo;
 use crate::state::buffers::Info;
+use crate::state::pictures::Changed;
 use crate::state::session::Session;
 use crate::terminal::handoff::Failed;
 
@@ -47,6 +48,9 @@ struct Changes<'a> {
     repo: Option<Repo>,
     buffers: Vec<Info>,
     dirs: Vec<String>,
+    /// The pictures shown whose file is another now.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pictures: Vec<Changed>,
     #[serde(rename = "handoffFailed", skip_serializing_if = "Option::is_none")]
     handoff_failed: Option<&'static str>,
 }
@@ -84,6 +88,9 @@ fn watch(session: &Session, feed: &Subscription) {
         // A buffer whose file changed is read again, or marked as in conflict, as it is told.
         let buffers = session.buffers().changed_on_disk();
         let dirs = session.project.changed_dirs();
+        // What a picture was is let go once the page has had a look's time to draw the new one.
+        session.pictures.let_go_of_replaced(EVERY);
+        let pictures = session.pictures.changed_on_disk(&session.project);
         let handoff_failed = session.desk.take_failed().map(words_of);
         let new_roots = told_roots.as_ref() != Some(&roots);
         let first = news.next();
@@ -91,6 +98,7 @@ fn watch(session: &Session, feed: &Subscription) {
             || first.is_some()
             || !buffers.is_empty()
             || !dirs.is_empty()
+            || !pictures.is_empty()
             || handoff_failed.is_some()
         {
             let changes = Changes {
@@ -101,6 +109,7 @@ fn watch(session: &Session, feed: &Subscription) {
                 }),
                 buffers,
                 dirs,
+                pictures,
                 handoff_failed,
             };
             if say(feed, &changes) {
@@ -119,6 +128,7 @@ fn watch(session: &Session, feed: &Subscription) {
                 }),
                 buffers: Vec::new(),
                 dirs: Vec::new(),
+                pictures: Vec::new(),
                 handoff_failed: None,
             };
             if say(feed, &changes) {

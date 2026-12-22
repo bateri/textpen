@@ -20,7 +20,7 @@ use serde_json::Value;
 
 use crate::options;
 use crate::state::defaults::{Place, UiState};
-use crate::state::pictures::recorder::Recorder;
+use crate::state::pictures::recorder::{Recorder, digest_name};
 use crate::state::session::Session;
 use crate::state::store::Store;
 
@@ -2297,6 +2297,156 @@ fn a_markdown_preview_draws_the_pictures_it_names_and_leaves_the_others_as_words
         page.press("d")?;
     }
     wait(&mut page, |_| recorder.detached() == [name.clone()])?;
+    Ok(())
+}
+
+/// How many times the page asked for a picture.
+fn asked_for_pictures(page: &Page) -> usize {
+    methods(page)
+        .iter()
+        .filter(|method| *method == "picture")
+        .count()
+}
+
+/// The names of the pictures the page draws.
+pub(crate) fn names_drawn(page: &Page) -> Vec<String> {
+    pictures_drawn(page)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect()
+}
+
+/// A picture whose file is written again is shown as it is now, where it was and as large as it was
+/// made; what it was is under it for a moment, so that its place is not empty while the terminal
+/// reads the new one, and is let go after. While the file is none (half of it, gone) it stays.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn a_picture_written_again_on_disk_is_shown_again_at_the_zoom_it_has() -> Result<(), Error> {
+    let (project, files) = with_pictures();
+    let before = &files[1].1;
+    // As large, and other pixels; then one of another size.
+    let after = png(1600, 1200, |x, _| [(x % 251) as u8, 20, 20]);
+    let small = sloped(320, 200);
+    let session = project.session(&["photo.png"]);
+    let recorder = recording(&session);
+    let mut page = project.open_holding(&session, WIDE, &[before, &after, &small])?;
+    let (old, _) = picture_in_front(&mut page, before)?;
+    page.press("cmd+=")?;
+    page.press("cmd+=")?;
+    page.advance(0.5)?;
+    let (zoom, rect) = (zoom_words(&page), drawn_now(&mut page, before)?);
+    assert_ne!(zoom, Some("Fit".to_owned()));
+
+    let new = digest_name(&after);
+    project.write_bytes("photo.png", &after);
+    wait(&mut page, |page| names_drawn(page).contains(&new))?;
+    assert_eq!(
+        names_drawn(&page),
+        [old.clone(), new.clone()],
+        "over what it was"
+    );
+    assert_eq!(drawn_now(&mut page, &after)?, rect, "where it was");
+    assert_eq!(zoom_words(&page), zoom);
+    page.advance(0.5)?;
+    assert_eq!(names_drawn(&page), std::slice::from_ref(&new));
+    wait(&mut page, |_| recorder.detached() == [old.clone()])?;
+
+    // Half written, then gone: what it was stays, and nothing of a text or of a file that is none.
+    let asked = asked_for_pictures(&page);
+    project.write_bytes("photo.png", b"\x89PNG");
+    wait(&mut page, |page| asked_for_pictures(page) > asked)?;
+    page.advance(0.5)?;
+    assert_eq!(names_drawn(&page), std::slice::from_ref(&new));
+    std::fs::remove_file(project.root().join("photo.png")).expect("a file");
+    project.write_bytes("photo.png", &small);
+    wait(&mut page, |page| shows(page, "320 × 200"))?;
+    page.press("cmd+0")?;
+    page.advance(0.5)?;
+    let rect = drawn_now(&mut page, &small)?;
+    assert!(
+        (rect.w - 320.0).abs() < 1.0 && (rect.h - 200.0).abs() < 1.0,
+        "{rect:?}"
+    );
+
+    // Too large now, it says so; and it is a picture again when it is not.
+    project.write_bytes("photo.png", &png(4097, 4, |_, _| [9, 9, 9]));
+    wait(&mut page, |page| shows(page, "Too large to preview"))?;
+    project.write_bytes("photo.png", before);
+    wait(&mut page, |page| names_drawn(page).contains(&old))?;
+    Ok(())
+}
+
+/// A tab that is not in front is as its file is when it comes to the front; and the file of a tab that
+/// was renamed here is looked for under its new name, apart from one that has the name it had.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn a_picture_renamed_and_one_behind_another_tab_are_shown_as_their_files_are() -> Result<(), Error>
+{
+    let (project, files) = with_pictures();
+    let (first, second, third) = (&files[0].1, sloped(210, 100), sloped(220, 100));
+    let session = project.session(&["logo.png", "README.md"]);
+    let recorder = recording(&session);
+    let mut page = project.open_holding(&session, WIDE, &[first, &second, &third])?;
+    let (name, _) = picture_in_front(&mut page, first)?;
+    page.click("row:logo.png")?;
+    page.press("f2")?;
+    page.fill("dialog-input", "mark.png")?;
+    page.press("enter")?;
+    wait(&mut page, |page| page.bounds("tab:mark.png").is_some())?;
+    // Another file has the name it had, in a tab of its own.
+    project.write_bytes("logo.png", &second);
+    wait(&mut page, |page| page.bounds("row:logo.png").is_some())?;
+    page.click("row:logo.png")?;
+    picture_in_front(&mut page, &second)?;
+    page.click("tab:mark.png")?;
+    picture_in_front(&mut page, first)?;
+    page.click("tab:README.md")?;
+    wait(&mut page, |page| pictures_drawn(page).is_empty())?;
+    let asked = asked_for_pictures(&page);
+    project.write_bytes("mark.png", &third);
+    wait(&mut page, |page| asked_for_pictures(page) > asked)?;
+    page.click("tab:mark.png")?;
+    picture_in_front(&mut page, &third)?;
+    page.click("tab:logo.png")?;
+    picture_in_front(&mut page, &second)?;
+    wait(&mut page, |_| recorder.detached() == [name.clone()])?;
+    Ok(())
+}
+
+/// The pictures of a Markdown file's preview are their files as they are now, and one that was not there
+/// is shown when it comes.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn a_markdown_previews_pictures_are_shown_again_when_their_files_change_or_come()
+-> Result<(), Error> {
+    let project = lantern();
+    let (before, after, plot) = (sloped(160, 90), sloped(160, 91), sloped(120, 80));
+    project.write_bytes("docs/logo.png", &before);
+    project.write(
+        "docs/guide.md",
+        "# Guide\n\n![Our logo](logo.png)\n\n![The plot](plot.png)\n",
+    );
+    let session = project.session(&["docs/guide.md"]);
+    let recorder = recording(&session);
+    let mut page = project.open_holding(&session, WIDE, &[&before, &after, &plot])?;
+    page.press("cmd+shift+v")?;
+    let (old, _) = picture_in_front(&mut page, &before)?;
+    assert!(shows(&page, "The plot"), "{:?}", page_words(&page));
+
+    let new = digest_name(&after);
+    project.write_bytes("docs/logo.png", &after);
+    wait(&mut page, |page| names_drawn(page).contains(&new))?;
+    assert_eq!(names_drawn(&page), [old.clone(), new.clone()]);
+    page.advance(0.5)?;
+    assert_eq!(names_drawn(&page), std::slice::from_ref(&new));
+    wait(&mut page, |_| recorder.detached() == [old.clone()])?;
+
+    // The one that was not there comes; the file of the other goes, and it is shown still.
+    std::fs::remove_file(project.root().join("docs/logo.png")).expect("a file");
+    project.write_bytes("docs/plot.png", &plot);
+    picture_in_front(&mut page, &plot)?;
+    assert!(!shows(&page, "The plot"), "{:?}", page_words(&page));
+    assert_eq!(pictures_drawn(&page).len(), 2);
     Ok(())
 }
 

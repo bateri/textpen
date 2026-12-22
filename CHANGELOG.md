@@ -18,6 +18,7 @@ change what the previous one did.
 
 ### Fixed
 
+- **A picture that changes on disk is shown again.** An open picture or PDF, and the pictures in a Markdown preview, follow their files, and keep the zoom and the page you were at.
 - **`git commit` in one pane no longer replaces the tabs textpen remembers for the project** with the commit's message.
 
 ## [0.11.0] - 2026-12-01

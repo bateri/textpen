@@ -1023,6 +1023,42 @@ fn the_changes_topic_tells_the_disk_at_once_then_what_changed_under_a_listed_dir
 }
 
 #[test]
+fn the_changes_topic_tells_the_pictures_shown_whose_files_were_written_again_once() {
+    let pane = Pane::new();
+    pane.write("logo.png", png_header(4, 4));
+    pane.write("still.png", png_header(5, 5));
+    pane.write("next.png", png_header(6, 6));
+    pane.write("guide.md", "");
+    let mut writer = Command::new("sh")
+        .args(["-c", "sleep 1.2; cp next.png logo.png"])
+        .current_dir(pane.dir.path())
+        .spawn()
+        .unwrap();
+    let log = pane.record(
+        &Script::new()
+            .call("picture", json!({ "path": "logo.png", "owner": "tab" }))
+            .call("picture", json!({ "path": "still.png", "owner": "still" }))
+            .call(
+                "picture",
+                json!({ "path": "logo.png", "owner": "guide.md", "from": "guide.md" }),
+            )
+            .host_args(&["--subscribe", "changes"])
+            .then(&["--then", "wait"])
+            .limit(7),
+    );
+    let _ = writer.wait();
+    let told: Vec<Value> = pushes(&log)
+        .into_iter()
+        .filter_map(|push| push.get("pictures").cloned())
+        .collect();
+    assert_eq!(
+        told,
+        [json!([{ "owner": "guide.md", "src": "logo.png" }, { "owner": "tab" }])],
+        "{log}"
+    );
+}
+
+#[test]
 fn quitting_by_hangup_keeps_what_is_not_saved_as_a_draft_with_its_length_in_bytes() {
     let pane = Pane::new();
     pane.write("a.txt", "world\n");

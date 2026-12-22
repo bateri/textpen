@@ -114,6 +114,14 @@ local function state(tab)
 		finding = nil,
 		found = nil,
 	}
+	local left = tab.left
+	if left then
+		-- The file was written again: its pages are shown from where the old ones were (`geometry`).
+		tab.left = nil
+		v.was = left.geometry or left.was
+		v.scroll_y, v.scroll_x = left.scroll_y, left.scroll_x
+		v.current = math.min(left.current, v.count)
+	end
 	tab.sheet = v
 	return v
 end
@@ -250,14 +258,16 @@ local function view_of(tab, v)
 	return extent and extent.view or v.view_h
 end
 
--- The layout for the tab's width, made again where the width changed; the page that was at the top of the
--- view stays there, and across, the content keeps the same share of its width.
+-- The layout for the tab's width, made again where the width changed or the file was written again; the
+-- page that was at the top of the view stays there (the end, where there is no such page any more), and
+-- across, the content keeps the same share of its width.
 local function geometry(tab, v, avail)
 	local g = v.geometry
 	if g and g.avail == avail then
 		return g
 	end
-	local old = g
+	local old = g or v.was
+	v.was = nil
 	g = compute(v, avail)
 	v.geometry = g
 	if old then
@@ -267,7 +277,7 @@ local function geometry(tab, v, avail)
 		if y / z > old.tops[1] then
 			local page = locate(old, y / z)
 			local along = math.max(math.min((y / z - old.tops[page]) / old.ph[page], 1), 0)
-			ny = (g.tops[page] + along * g.ph[page]) * z
+			ny = (page > g.count and g.total or g.tops[page] + along * g.ph[page]) * z
 		end
 		v.pending = {
 			y = math.max(math.min(ny, g.total * z - v.view_h), 0),
@@ -640,8 +650,8 @@ local function page_view(tab, v, g, index)
 		:no_shrink()
 		:bg("#ffffff")
 		:shadow(0, 1, 4, b.alpha("shadow", 0.4))
-		:child(b.image(tab.picture.name):page(index):size(w, h):fit("contain"):no_shrink():role("image")
-			:label(string.format("Page %d of %d", index, v.count)))
+		:child(pictures.over(tab.before, b.image(tab.picture.name):page(index):size(w, h):fit("contain")
+			:no_shrink():role("image"):label(string.format("Page %d of %d", index, v.count)), w, h, index))
 	local found = v.found
 	if found then
 		for _, at in found.by_page[index] or {} do
@@ -1118,7 +1128,8 @@ local function reveal(tab, v, at)
 	end
 end
 
--- Looks for `query` in the words of every page (`options`: regex, case, word); `done(count, current,
+-- Looks for `query` in the words of every page (`options`: regex, case, word, and `at`, the match to be the
+-- current one with the pages left where they are); `done(count, current,
 -- more, invalid)` is told. The search before is given up.
 function pdf.find(tab, query, options, done)
 	local v = state(tab)
@@ -1157,8 +1168,11 @@ function pdf.find(tab, query, options, done)
 			done(0, nil, false, false)
 			return true
 		end
-		v.found = { matches = answer.matches, by_page = by_page, current = first or 1, truncated = answer.truncated == true }
-		reveal(tab, v, v.found.current)
+		local now = options.at and math.min(options.at, count) or first or 1
+		v.found = { matches = answer.matches, by_page = by_page, current = now, truncated = answer.truncated == true }
+		if not options.at then
+			reveal(tab, v, now)
+		end
 		done(count, v.found.current, v.found.truncated, false)
 		return true
 	end)

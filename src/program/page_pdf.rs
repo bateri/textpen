@@ -11,8 +11,9 @@ use pencere_drive::headless::{Error, Headless, InProcess};
 use pencere_view::{Button, Cursor, Input, Mods, Paint, Point, Rect};
 
 use crate::page_tests::{
-    PANE, Page, Project, WIDE, lantern, methods, page_words, recording, shows, wait,
+    PANE, Page, Project, WIDE, lantern, methods, names_drawn, page_words, recording, shows, wait,
 };
+use crate::state::pictures::recorder::digest_name;
 
 /// Three pages, 612 × 792, 595 × 842 and 300 × 200 points: "Hello world" and "a needle in a haystack"
 /// on the first, "Second page" and "Needle" on the second, the third a blue box.
@@ -722,6 +723,89 @@ fn a_pdf_tab_is_as_it_was_left_when_it_comes_back() -> Result<(), Error> {
         (page.zoom_of("pdf:spec.pdf")? - zoom).abs() < 0.01,
         "the zoom is kept with the tab: {zoom} then {}",
         page.zoom_of("pdf:spec.pdf")?
+    );
+    Ok(())
+}
+
+/// A PDF written again is shown as it is now at the page and the zoom it was at, with what is looked for
+/// in it looked for again and the match it was at, and so where it was written behind another tab; one
+/// that has fewer pages, at its end.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn a_pdf_written_again_on_disk_is_shown_again_where_it_was() -> Result<(), Error> {
+    // The same pages in other files, and one page of another size.
+    let again = |time: &str| [PAGES, b"%written again ", time.as_bytes(), b"\n"].concat();
+    let (after, third, fourth) = (again("once"), again("twice"), again("three times"));
+    let short = pdf_of_pages(&[(300.0, 400.0)]);
+    let project = lantern();
+    project.write_bytes("spec.pdf", PAGES);
+    let session = project.session(&["spec.pdf", "README.md"]);
+    let recorder = recording(&session);
+    let held: [&[u8]; 5] = [PAGES, &after, &third, &fourth, &short];
+    let mut page = project.open_holding(&session, WIDE, &held)?;
+    wait(&mut page, |page| !pages_drawn(page).is_empty())?;
+    page.press("cmd+=")?;
+    page.press("cmd+f")?;
+    page.type_text("needle")?;
+    wait(&mut page, |page| shows(page, "1 of 2"))?;
+    page.press("enter")?;
+    wait(&mut page, |page| shows(page, "2 of 2"))?;
+    page.advance(0.5)?;
+    let (drawn, zoom) = (pages_drawn(&page), page.zoom_of("pdf:spec.pdf")?);
+    let marked = page.bounds("pdf-match:2").expect("a mark on page 2");
+    let old = names_drawn(&page).pop().expect("a page");
+    let searches = |page: &Page| {
+        methods(page)
+            .iter()
+            .filter(|method| *method == "pdf-find")
+            .count()
+    };
+    let searched = searches(&page);
+
+    let new = digest_name(&after);
+    project.write_bytes("spec.pdf", &after);
+    wait(&mut page, |page| names_drawn(page).contains(&new))?;
+    assert!(names_drawn(&page).contains(&old), "over what it was");
+    wait(&mut page, |page| {
+        searches(page) > searched && shows(page, "2 of 2")
+    })?;
+    page.advance(0.5)?;
+    assert!(names_drawn(&page).iter().all(|name| *name == new));
+    assert_eq!(pages_drawn(&page), drawn, "where they were");
+    assert_eq!(page.zoom_of("pdf:spec.pdf")?.to_bits(), zoom.to_bits());
+    assert_eq!(page.bounds("pdf-match:2"), Some(marked));
+    wait(&mut page, |_| recorder.detached() == [old.clone()])?;
+
+    // Written twice while another tab is in front.
+    page.press("escape")?;
+    page.advance(0.5)?;
+    let drawn = pages_drawn(&page);
+    page.click("tab:README.md")?;
+    wait(&mut page, |page| pages_drawn(page).is_empty())?;
+    for bytes in [&third, &fourth] {
+        project.write_bytes("spec.pdf", bytes);
+        let name = digest_name(bytes);
+        wait(&mut page, |_| recorder.attached().contains(&name))?;
+        page.advance(0.5)?;
+    }
+    page.click("tab:spec.pdf")?;
+    wait(&mut page, |page| !pages_drawn(page).is_empty())?;
+    page.advance(0.5)?;
+    assert_eq!(pages_drawn(&page), drawn, "where it was left");
+    let name = digest_name(&fourth);
+    assert!(names_drawn(&page).iter().all(|drawn| *drawn == name));
+
+    // One page now: its end is what is in view, and nothing is found in it.
+    project.write_bytes("spec.pdf", &short);
+    wait(&mut page, |page| shows(page, "Page 1 of 1"))?;
+    page.advance(0.5)?;
+    assert_eq!(numbers(&page), [1]);
+    assert_eq!(
+        pages_drawn(&page)
+            .iter()
+            .map(|page| page.0)
+            .collect::<Vec<_>>(),
+        [1]
     );
     Ok(())
 }

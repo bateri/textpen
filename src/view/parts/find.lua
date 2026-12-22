@@ -53,8 +53,9 @@ local function search(doc)
 	kit.ask(doc.id, { command = "find", pattern = F.query, regex = F.regex, case = F.case, word = F.word })
 end
 
--- Looks in the PDF `tab` for what is typed; the program reads its pages.
-local function search_pdf(tab)
+-- Looks in the PDF `tab` for what is typed; the program reads its pages. With `at`, which match was the
+-- current one before the file was written again, it is that one again and the pages stay where they are.
+local function search_pdf(tab, at)
 	F.pdf = tab
 	F.doc = nil
 	F.invalid = false
@@ -63,7 +64,7 @@ local function search_pdf(tab)
 		F.count, F.current, F.more = 0, nil, false
 		return
 	end
-	pdf.find(tab, F.query, { regex = F.regex, case = F.case, word = F.word }, function(count, current, more, invalid)
+	pdf.find(tab, F.query, { regex = F.regex, case = F.case, word = F.word, at = at }, function(count, current, more, invalid)
 		if F.pdf == tab then
 			F.count, F.current, F.more, F.invalid = count, current, more, invalid
 		end
@@ -332,6 +333,18 @@ function act.pdf_step(direction)
 	if F.open and F.pdf then
 		go(direction)
 		kit.gather(true)
+	end
+end
+
+-- The file of the PDF `tab` is another now: what the bar over it looks for is looked for in it, or the bar
+-- closes where it is not shown any more.
+function act.pdf_renewed(tab)
+	if F.open and F.pdf == tab then
+		if pdf.of(tab) then
+			search_pdf(tab, F.current)
+		else
+			close()
+		end
 	end
 end
 

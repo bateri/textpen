@@ -683,6 +683,7 @@ local function apply(changes)
 			act.list_dir(dir)
 		end
 	end
+	pictures.renew(changes.pictures or {})
 end
 
 -- A path of the machine as the project names it: from its root where it lies inside it, whole where it does not

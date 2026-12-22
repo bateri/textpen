@@ -145,6 +145,7 @@ fn rename(session: &Session, args: Rename, _: &Gone<'_>) -> Result<Renamed, Fail
     let renamed = session.project.rename(&args.from, &args.to)?;
     if renamed.moved {
         buffers.moved(&renamed.from, &renamed.to);
+        session.pictures.moved(&renamed.from, &renamed.to);
     }
     Ok(Renamed {
         path: renamed.to,
