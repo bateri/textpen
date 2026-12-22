@@ -19,10 +19,6 @@ local layout = b.layout
 
 local pictures = {}
 
--- Whether the terminal draws a page of a PDF: the kit that does gave the elements `page`
--- (`Element:page`), an older terminal's have none. A test of an older terminal sets it false.
-pictures.draws_pdf = b.div().page ~= nil
-
 -- The scales the zoom keys go by (1 is a point of the picture or of the page to a point of the tab), and
 -- the longest side a picture or a page is shown with, points: the terminal draws what is seen, in
 -- parts of at most 4096 pixels, so what bounds one is the 65536 pixels its whole may come to (16384
@@ -163,12 +159,6 @@ local again
 -- terminal holds nothing for it: it opens as any file does. With `options.keep` the tab goes on
 -- showing what it showed (a picture on its way into the project) until the answer comes.
 function pictures.open(tab, plain, options)
-	if text.extension(tab.path) == "pdf" and not pictures.draws_pdf then
-		-- A terminal older than the kit that draws a page of a PDF: the file is not sent to it.
-		tab.status = "unopenable"
-		tab.unopenable = { path = tab.path, reason = "no-pdf", message = "This terminal does not show PDFs" }
-		return
-	end
 	if not (options and options.keep) then
 		tab.status = "loading"
 	end
@@ -327,7 +317,7 @@ end
 
 -- The scale of the picture's box now: the terminal's last word, else what was asked.
 local function scale_of(tab)
-	return kit.zoom_of(pictures.box(tab)) or 1
+	return layout.zoom_of(pictures.box(tab)) or 1
 end
 
 -- The tab's page: the picture in a box that scrolls and that the person zooms (the terminal does it,
@@ -371,7 +361,7 @@ function pictures.view(tab, size)
 	local held = b.div():col():items_center():justify_center():p(MARGIN):child(frame)
 	-- One cell that is as large as what is in it, and as large as the box where that is less.
 	local box = b.div():id(pictures.box(tab)):grid({ "auto" }):grid_rows({ "auto" }):grow(1):min_w(0):min_h(0):scroll()
-	return kit.zoom(box, { min = 1, max = max, smart = math.min(smart, max) }):bg("background"):child(held)
+	return box:zoom({ min = 1, max = max, smart = math.min(smart, max) }):bg("background"):child(held)
 end
 
 -- The size of the file and the pixels, as the status line says them.
@@ -440,9 +430,9 @@ function pictures.zoom(tab, direction)
 		end
 	end
 	if math.abs(to - now) > 0.0005 then
-		kit.zoom_to(id, to, { animate = false })
+		layout.zoom_to(id, to, { animate = false })
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- --- The pictures of a Markdown file ------------------------------------------------------------------

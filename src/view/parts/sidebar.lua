@@ -129,7 +129,6 @@ end
 function sidebar.pressed(hit, event)
 	if hit == "resizer" then
 		S.resizing = { x = event.x, width = S.settings.sidebarWidth }
-		kit.gather({ cursor = "resize_horizontal" })
 		return true
 	end
 	return false
@@ -147,7 +146,7 @@ function sidebar.dragged(event)
 	end
 	S.settings = table.clone(S.settings)
 	S.settings.sidebarWidth = width
-	kit.gather({ redraw = true, cursor = "resize_horizontal" })
+	b.redraw()
 	return true
 end
 
@@ -192,7 +191,7 @@ function sidebar.press(id, event)
 	else
 		return tree.press(id, event)
 	end
-	kit.gather(true)
+	b.redraw()
 	return true
 end
 
@@ -214,15 +213,15 @@ function act.focus_sidebar(panel)
 			S.tree_selection = rows[1] and rows[1].entry.path or nil
 		end
 		S.field = nil
-		kit.keyboard("page")
+		b.focus()
 	elseif S.sidebar == "changes" then
 		changes_list.focused()
 		S.field = nil
-		kit.keyboard("page")
+		b.focus()
 	else
 		act.focus_search()
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- A key as the panel that has the keyboard hears it.
@@ -310,7 +309,7 @@ function act.set_expanded(dir, open)
 		end
 		S.expanded = kept
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Shows a file in the tree: its directories open, its row chosen.

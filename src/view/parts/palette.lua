@@ -218,7 +218,7 @@ local function file_items(raw)
 		now.items = search_items(running, pool, place)
 		now.chosen = math.clamp(now.chosen, 1, math.max(#now.items, 1))
 		palette.reveal()
-		return not sync and kit.take(true) or nil
+		return not sync
 	end)
 	sync = false
 	return overlay.items
@@ -423,7 +423,7 @@ function palette.refresh()
 	end
 	overlay.items = LISTS[overlay.mode](overlay.query)
 	overlay.chosen = math.clamp(overlay.chosen, 1, math.max(#overlay.items, 1))
-	kit.gather(true)
+	b.redraw()
 end
 
 function act.open_palette(mode, query)
@@ -450,11 +450,8 @@ function act.open_palette(mode, query)
 	palette.refresh()
 	S.field = FIELD
 	-- A query it is opened with is selected, so that what is typed takes its place.
-	kit.gather({
-		redraw = true,
-		fill = { [FIELD] = { text = query or "", select = (query or "") ~= "" or nil } },
-		keyboard = { field = FIELD },
-	})
+	b.fill(FIELD, { text = query or "", select = (query or "") ~= "" or nil })
+	b.focus(FIELD)
 	palette.reveal()
 end
 
@@ -462,7 +459,7 @@ local function close()
 	cancel_search()
 	act.set_overlay(nil)
 	act.regain()
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Esc: the palette goes, and Go to Line puts the view back where it was.
@@ -726,7 +723,7 @@ function palette.key(key, mods)
 		-- Nothing left to take back: the files, where the commands (`>`) and the lines (`:`) came from.
 		act.open_palette("files")
 	end
-	kit.gather(true)
+	b.redraw()
 	return true
 end
 
@@ -740,7 +737,7 @@ function palette.command(id)
 	elseif id == "switch" and overlay.mode == "tabs" then
 		overlay.chosen = overlay.chosen % math.max(#overlay.items, 1) + 1
 		palette.reveal()
-		kit.gather(true)
+		b.redraw()
 		return true
 	elseif id == "commands" then
 		act.open_palette("commands")

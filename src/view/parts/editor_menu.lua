@@ -46,12 +46,12 @@ local function open(doc, at, line)
 		key = "compare", title = (tab and tab.compare) and "Close Comparison" or "Compare with Last Commit", keys = chords.compare,
 	}
 	after[#after + 1] = { key = "palette", title = "Command Palette", keys = "f1" }
-	kit.gather(context:editor_menu(ID, {
+	context:editor_menu(ID, {
 		editor = doc.id,
 		at = at,
 		read_only = (tab and tab.info and tab.info.readonly) or false,
 		after = after,
-	}))
+	})
 end
 
 -- A right press over the text of an open file (`event.place`): its menu at the pointer. Whether it
@@ -108,7 +108,7 @@ function editor_menu.pick(event)
 			if own then
 				own()
 			else
-				kit.gather(context:editor_menu_pick(action))
+				context:editor_menu_pick(action)
 				act.focus_editor()
 			end
 		end

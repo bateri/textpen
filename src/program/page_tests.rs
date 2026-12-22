@@ -14,9 +14,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use pencere::Take;
-use pencere_drive::headless::{Error, Focus, Headless, InProcess};
-use pencere_view::{GesturePhase, Id, MenuEntry, Paint, Point, Shortcut};
-use serde_json::Value;
+use pencere_drive::headless::{Error, Focus, Headless, InProcess, Peer};
+use pencere_view::{GesturePhase, Id, MenuEntry, Open, OpenTarget, Paint, Point, Shortcut};
+use serde_json::{Value, json};
 
 use crate::options;
 use crate::state::defaults::{Place, UiState};
@@ -189,27 +189,13 @@ pub(crate) fn open_after(
 
 /// As [`open_after`], on a terminal that holds `files` already: the pictures the program attached
 /// before the page came, which a page that starts on a picture draws from its first frame.
-pub(crate) fn open_holding(
-    program: InProcess,
+pub(crate) fn open_holding<P: Peer>(
+    program: P,
     size: (f32, f32),
     fonts: Option<&pencere_drive::shot::Fonts>,
     later: f64,
     files: &[&[u8]],
-) -> Result<Page, Error> {
-    open_patiently(program, size, fonts, later, files, None)
-}
-
-/// As [`open_holding`], the host giving a program that owes the page an answer `patience` to give it
-/// (the default is a minute): a test that holds a call half way (a file on its way) is not made to
-/// wait for it.
-pub(crate) fn open_patiently(
-    program: InProcess,
-    size: (f32, f32),
-    fonts: Option<&pencere_drive::shot::Fonts>,
-    later: f64,
-    files: &[&[u8]],
-    patience: Option<Duration>,
-) -> Result<Page, Error> {
+) -> Result<Headless<P>, Error> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0.0, |since| since.as_secs_f64());
@@ -227,9 +213,6 @@ pub(crate) fn open_patiently(
     for bytes in files {
         opening = opening.attached(bytes);
     }
-    if let Some(patience) = patience {
-        opening = opening.patience(patience);
-    }
     let mut page = opening.peer(program).open()?;
     // What the page reads first comes from the program on its own threads: the file in front, or
     // with none the start page, or a picture.
@@ -243,7 +226,7 @@ pub(crate) fn open_patiently(
 }
 
 /// The name of the editor shown (an editor is named by its tab: `doc:3`).
-pub(crate) fn shown(page: &Page) -> Option<String> {
+pub(crate) fn shown<P: Peer>(page: &Headless<P>) -> Option<String> {
     let laid = page.laid()?;
     // The editors of a comparison with the last commit stand beside the file's (`compare:N`): the one
     // shown is the first of a file that is not hidden.
@@ -256,7 +239,7 @@ pub(crate) fn shown(page: &Page) -> Option<String> {
 }
 
 /// The text of the editor shown.
-pub(crate) fn text(page: &Page) -> String {
+pub(crate) fn text<P: Peer>(page: &Headless<P>) -> String {
     shown(page)
         .and_then(|name| page.editor_text(&name))
         .unwrap_or_default()
@@ -264,13 +247,13 @@ pub(crate) fn text(page: &Page) -> String {
 
 /// Whether the page shows `words` (in what it made: a note or a dialog coming in over a moment is
 /// shown from its first frame, though it is not yet drawn at full strength).
-pub(crate) fn shows(page: &Page, words: &str) -> bool {
+pub(crate) fn shows<P: Peer>(page: &Headless<P>, words: &str) -> bool {
     page_words(page).iter().any(|word| word.contains(words))
 }
 
 /// The words of the page as it made them, in the order of its tree: each text, and each text of
 /// many looks whole.
-pub(crate) fn page_words(page: &Page) -> Vec<String> {
+pub(crate) fn page_words<P: Peer>(page: &Headless<P>) -> Vec<String> {
     use pencere_view::wire::Kind;
     page.root()
         .map(|root| {
@@ -300,7 +283,10 @@ pub(crate) fn methods(page: &Page) -> Vec<String> {
 /// Waits for the page to come to `done`, the program speaking on its own; where it does not, what
 /// it shows is said, with the line of the test that waited.
 #[track_caller]
-pub(crate) fn wait(page: &mut Page, done: impl FnMut(&Page) -> bool) -> Result<(), Error> {
+pub(crate) fn wait<P: Peer>(
+    page: &mut Headless<P>,
+    done: impl FnMut(&Headless<P>) -> bool,
+) -> Result<(), Error> {
     let at = std::panic::Location::caller();
     let waited = page.wait_for(WITHIN, done);
     if waited.is_err() {
@@ -1676,7 +1662,11 @@ fn a_markdown_files_preview_reads_as_it_should_and_opens_its_links() -> Result<(
         assert!(shows(&page, words), "{words}: {:?}", page_words(&page));
     }
     click_words(&mut page, "preview", "the docs")?;
-    assert_eq!(page.links(), ["https://example.com/docs"]);
+    let docs = Open {
+        target: OpenTarget::Url("https://example.com/docs".to_owned()),
+        outside: false,
+    };
+    assert_eq!(page.opened(), [(docs, true)], "for what the person did");
     // Typed into, a long file's preview keeps each call within its time.
     let mut long = String::new();
     for n in 0..4000 {
@@ -1764,7 +1754,7 @@ pub(crate) fn sloped(width: u32, height: u32) -> Vec<u8> {
 }
 
 /// The pictures the page draws that the program attached, with where each is drawn (pixels).
-pub(crate) fn pictures_drawn(page: &Page) -> Vec<(String, pencere_view::Rect)> {
+pub(crate) fn pictures_drawn<P: Peer>(page: &Headless<P>) -> Vec<(String, pencere_view::Rect)> {
     page.list()
         .items
         .iter()
@@ -2662,7 +2652,7 @@ return {
 				count += 1
 				said = tostring(action)
 			end)
-			return kit.take(true)
+			return true
 		end
 		return page.handle(event)
 	end,
@@ -2728,6 +2718,175 @@ fn a_dialog_is_answered_exactly_once_however_it_goes() -> Result<(), Error> {
     assert_eq!(probe_says(&page), "probe 3 yes");
     page.advance(1.0)?;
     assert_eq!(probe_says(&page), "probe 3 yes");
+    Ok(())
+}
+
+// --- A file in the application the system has for it --------------------------------------------------
+
+/// The program in this process, but for the files it is asked to open in their own applications: each is
+/// kept and answered here, so that a test starts no application on the machine it runs on.
+struct Openings {
+    program: InProcess,
+    /// The files asked for, in order, by their paths.
+    asked: Vec<PathBuf>,
+    answers: Vec<String>,
+}
+
+impl Peer for Openings {
+    fn opened(&mut self) {
+        self.program.opened();
+    }
+
+    fn heard(&mut self, message: &str) {
+        let said: Value = serde_json::from_str(message).unwrap_or_default();
+        let call = &said["call"];
+        if call["method"] != "pencere.open" {
+            self.program.heard(message);
+            return;
+        }
+        self.asked
+            .extend(call["params"]["file"].as_str().map(PathBuf::from));
+        self.answers
+            .push(json!({ "response": { "id": call["id"], "result": {} } }).to_string());
+    }
+
+    fn said(&mut self) -> Vec<String> {
+        let mut said = std::mem::take(&mut self.answers);
+        said.extend(self.program.said());
+        said
+    }
+
+    fn busy(&mut self) -> bool {
+        self.program.busy()
+    }
+
+    fn wait(&mut self, within: Duration) {
+        self.program.wait(within);
+    }
+
+    fn closed(&mut self) -> Option<String> {
+        self.program.closed()
+    }
+}
+
+/// The page on `session`, its openings kept.
+fn open_with_openings(session: &Arc<Session>) -> Result<Headless<Openings>, Error> {
+    let program = Openings {
+        program: InProcess::new(options(session, &[], &Arc::new(Mutex::new(None)))),
+        asked: Vec::new(),
+        answers: Vec::new(),
+    };
+    open_holding(program, WIDE, None, 0.0, &[])
+}
+
+/// Whether the terminal lists "Open in Default App", and then whether it can be done now.
+fn opens_outside(page: &Headless<Openings>) -> Option<bool> {
+    page.outline()
+        .commands
+        .iter()
+        .find(|command| command.id == Id::named("open-outside"))
+        .map(|command| {
+            assert_eq!(command.title, "File: Open in Default App");
+            command.enabled
+        })
+}
+
+/// The palette's commands for `query`, the palette left open.
+fn palette_for(page: &mut Headless<Openings>, query: &str) -> Result<Vec<String>, Error> {
+    page.press("f1")?;
+    page.type_text(query)?;
+    Ok(page_words(page))
+}
+
+/// ⌘⇧O opens the file in front in the application the system has for it, by its path from the root of the
+/// machine: from the text, from a picture, and from the palette. The page opens nothing else for it.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn the_file_in_front_opens_in_its_own_application_by_its_key_and_from_the_palette()
+-> Result<(), Error> {
+    let project = lantern();
+    project.write_bytes("logo.bin", b"\x00\x01\x02\x00");
+    let session = project.session(&["README.md", "src/server.ts"]);
+    let mut page = open_with_openings(&session)?;
+    assert_eq!(opens_outside(&page), Some(true));
+    page.press("mod+shift+o")?;
+    assert_eq!(page.peer().asked, [project.root().join("README.md")]);
+    // Another tab in front is another file, chosen in the palette.
+    page.click("tab:src/server.ts")?;
+    wait(&mut page, |page| text(page).contains("import"))?;
+    let words = palette_for(&mut page, "default app")?;
+    assert!(
+        words.iter().any(|word| word == "Open in Default App"),
+        "{words:?}"
+    );
+    page.press("enter")?;
+    assert_eq!(
+        page.peer().asked[1..],
+        [project.root().join("src/server.ts")]
+    );
+    assert!(page.bounds("palette-box").is_none(), "the palette is gone");
+    // A file textpen does not show is one the person has another application for.
+    page.click("row:logo.bin")?;
+    wait(&mut page, |page| shows(page, "logo.bin is not text"))?;
+    page.press("mod+shift+o")?;
+    assert_eq!(page.peer().asked[2..], [project.root().join("logo.bin")]);
+    assert!(page.opened().is_empty(), "{:?}", page.opened());
+    Ok(())
+}
+
+/// A new file that was never saved is on no disk: the key and the palette open nothing for it until it is
+/// saved.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn a_new_file_opens_in_its_own_application_once_it_is_saved() -> Result<(), Error> {
+    let project = lantern();
+    let session = project.session_on(&["draft.md"]);
+    let mut page = open_with_openings(&session)?;
+    assert!(!project.exists("draft.md"));
+    assert_eq!(opens_outside(&page), Some(false));
+    page.press("mod+shift+o")?;
+    assert!(page.peer().asked.is_empty(), "{:?}", page.peer().asked);
+    let words = palette_for(&mut page, "default app")?;
+    assert!(
+        !words.iter().any(|word| word.contains("Default App")),
+        "{words:?}"
+    );
+    page.press("escape")?;
+    page.type_text("# Draft")?;
+    page.press("mod+s")?;
+    wait(&mut page, |page| opens_outside(page) == Some(true))?;
+    page.press("mod+shift+o")?;
+    assert_eq!(page.peer().asked, [project.root().join("draft.md")]);
+    // With no file in front there is none to open.
+    let project = lantern();
+    let session = project.session(&[]);
+    let page = open_with_openings(&session)?;
+    assert_eq!(opens_outside(&page), Some(false));
+    Ok(())
+}
+
+/// Over ssh the application would start on a machine the person is not at: the command is in no list there,
+/// not the terminal's, the palette's or the sheet's of keys, and its key does nothing.
+#[test]
+#[ignore = "page: compiles the kit's interpreter and drives the page; make test-page"]
+fn over_ssh_no_file_opens_in_its_own_application_and_nothing_offers_it() -> Result<(), Error> {
+    let project = lantern();
+    let session = project.session(&["README.md"]);
+    for remote in [false, true] {
+        session.pretend_remote(remote);
+        let mut page = open_with_openings(&session)?;
+        assert_eq!(opens_outside(&page), (!remote).then_some(true));
+        page.press("mod+shift+o")?;
+        assert_eq!(page.peer().asked.len(), usize::from(!remote));
+        let words = palette_for(&mut page, "default app")?;
+        let offered = |words: &[String]| words.iter().any(|word| word.contains("Default App"));
+        assert_eq!(offered(&words), !remote, "the palette: {words:?}");
+        page.press("escape")?;
+        page.press("mod+?")?;
+        page.type_text("default app")?;
+        let words = page_words(&page);
+        assert_eq!(offered(&words), !remote, "the sheet of keys: {words:?}");
+    }
     Ok(())
 }
 

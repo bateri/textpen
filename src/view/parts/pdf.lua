@@ -154,7 +154,7 @@ end
 
 -- The scale the box is zoomed to: the terminal's last word, else what was asked.
 local function zoom_of(tab)
-	return kit.zoom_of(pdf.box(tab)) or 1
+	return layout.zoom_of(pdf.box(tab)) or 1
 end
 
 -- Where a page `w` points wide stands across the content in a tab `avail` wide: one that fits with its
@@ -299,7 +299,7 @@ local function scroll_to(tab, v, y, x)
 		y = math.max(math.min(y, g.total * z - view_of(tab, v)), 0),
 		x = math.max(math.min(x or now_x, g.content_w * z - v.avail), 0),
 	}
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Where the host scrolled the pages to has been done: the next frame is made at it.
@@ -701,7 +701,7 @@ function pdf.view(tab, size)
 	-- The box holds the pages as large as the fit makes them (laid out at the box's zoom), in one cell that
 	-- is as wide as they are or as the box where they are narrower (zoomed out), the pages in the middle.
 	local box = b.div():id(id):grid({ "auto" }):grid_rows({ "auto" }):grow(1):min_w(0):min_h(0):scroll()
-	return kit.zoom(box, { min = g.min_zoom, max = g.max_zoom, smart = math.min(2, g.max_zoom) })
+	return box:zoom({ min = g.min_zoom, max = g.max_zoom, smart = math.min(2, g.max_zoom) })
 		:bg(GROUND)
 		:child(b.div():col():items_center():child(sheet))
 end
@@ -818,12 +818,12 @@ function pdf.pressed(event)
 	end
 	-- The keys are the pages' again, with the search kept open.
 	S.focus, S.field = "editor", nil
-	kit.keyboard("page")
+	b.focus()
 	local page, px, py = page_at(v, event.x, event.y)
 	local place = page and place_at(v, page, px, py)
 	if not place then
 		v.sel, v.drag = nil, nil
-		kit.gather(true)
+		b.redraw()
 		return true
 	end
 	local mods = event.mods or {}
@@ -845,7 +845,7 @@ function pdf.pressed(event)
 		v.drag = { mode = mode, base = { from = from, to = to } }
 	end
 	need_selection(tab, v)
-	kit.gather(true)
+	b.redraw()
 	return true
 end
 
@@ -910,7 +910,7 @@ function pdf.copy(tab)
 		kit.toast("Still reading the pages of the selection, try again in a moment", "info", 2.4)
 		return
 	end
-	kit.gather({ copy = words })
+	b.copy(words)
 end
 
 -- Selects all of the words, to the most a selection may hold.
@@ -928,7 +928,7 @@ function pdf.select_all(tab)
 	if last < v.count then
 		kit.toast(string.format("A selection holds the words of %d pages at most", MOST_SELECTED), "info", 3)
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Drops the selection: whether there was one.
@@ -936,7 +936,7 @@ function pdf.clear_selection(tab)
 	local v = tab and tab.sheet
 	if v and v.sel then
 		v.sel, v.drag = nil, nil
-		kit.gather(true)
+		b.redraw()
 		return true
 	end
 	return false
@@ -1038,9 +1038,9 @@ function pdf.zoom(tab, direction)
 		end
 	end
 	if to and math.abs(to - z) > 0.0005 then
-		kit.zoom_to(pdf.box(tab), to, { animate = false })
+		layout.zoom_to(pdf.box(tab), to, { animate = false })
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Scrolls by `dy` down and `dx` across (points).
@@ -1188,11 +1188,12 @@ function pdf.step(tab, direction)
 	local count = #found.matches
 	found.current = (found.current - 1 + direction) % count + 1
 	reveal(tab, v, found.current)
-	kit.gather(true)
+	b.redraw()
 	return found.current
 end
 
--- The search is over: the marks go.
+-- The search is over: the marks go. The page may be being made when the bar leaves the pages, so no frame
+-- is asked for here: what ends a search draws the page.
 function pdf.stop_finding(tab)
 	local v = tab and tab.sheet
 	if not v then
@@ -1203,7 +1204,6 @@ function pdf.stop_finding(tab)
 		v.finding = nil
 	end
 	v.found = nil
-	kit.gather(true)
 end
 
 -- --- The status line ------------------------------------------------------------------------------------------------

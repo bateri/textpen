@@ -10,9 +10,11 @@ change what the previous one did.
 ### Added
 
 - **textpen comes back after a restart**, in a terminal that brings programs back: the same project with the same tabs. One that `git commit` or another program opened does not.
+- **Open a file in its default application.** `⇧⌘O`, or Open in Default App in the palette, opens the file in front as double-clicking it would. Over ssh it is not offered.
 
 ### Changed
 
+- **Needs a bateri that opens `lua` 0.2 pages.**
 - **On a Mac, keys that bateri keeps or a Turkish keyboard cannot press are others.** Fold and unfold are `⌃-` and `⌃+` (the comparison's too), the next and the previous tab `⌃PgDn` and `⌃PgUp` only, and every key is `⌘?` on every keyboard.
 - **On a Mac, Compare with Last Commit, Settings, Fold All and Unfold All have no key**: they are in the palette (`⌘K`, then `>`). Elsewhere they keep theirs.
 

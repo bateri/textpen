@@ -9,7 +9,9 @@
 --
 -- A command whose keys are the editor's own (`shown`, not `keys`) is listed with them and runs
 -- the same command on the editor; its keys stay the editor's. `keys` is the words of one set of
--- keys or a list of them, each doing the command, the first the one shown.
+-- keys or a list of them, each doing the command, the first the one shown. `when` says whether the
+-- command can be done now; `here`, whether this run of textpen has it at all: one it has not is listed
+-- nowhere.
 
 local kit = require("../lib/kit")
 local text = require("../lib/text")
@@ -23,7 +25,7 @@ local editor_menu = require("./editor_menu")
 local uploads = require("./uploads")
 local chords = require("../lib/chords")
 
-local S, act = kit.S, kit.act
+local b, S, act = kit.b, kit.S, kit.act
 
 local commands = {}
 
@@ -43,7 +45,7 @@ local function on_editor(request)
 			return
 		end
 		act.focus_editor()
-		kit.ask(doc.id, request)
+		b.tell_editor(doc.id, request)
 	end
 end
 
@@ -224,6 +226,11 @@ add({ id = "copy-path", title = "Copy Path", category = "File", when = function(
 	run = function() act.copy_path(S.active, false) end })
 add({ id = "copy-absolute-path", title = "Copy Absolute Path", category = "File", when = function() return S.active ~= nil end,
 	run = function() act.copy_path(S.active, true) end })
+-- Over ssh the application would open on a screen the person is not at.
+add({ id = "open-outside", title = "Open in Default App", category = "File", keys = "mod+shift+o",
+	here = function() return S.boot ~= nil and not S.boot.remote end,
+	when = function() return act.can_open_outside(S.active) end,
+	run = function() act.open_outside(S.active) end })
 add({ id = "reveal", title = "Reveal in Files", category = "File", when = function() return S.active ~= nil end,
 	run = function()
 		act.reveal(S.active)
@@ -451,8 +458,6 @@ add({ id = "pdf-copy", title = "Copy", category = "Edit", keys = chords.copy, wh
 add({ id = "pdf-select-all", title = "Select All", category = "Selection", keys = "mod+a", when = pdf.can_select,
 	run = function() pdf.select_all(pdf.shown()) end })
 
-commands.list = list
-
 local by_id = {}
 for _, command in list do
 	by_id[command.id] = command
@@ -462,9 +467,24 @@ function commands.get(id)
 	return by_id[id]
 end
 
+local function here(command)
+	return command.here == nil or command.here() == true
+end
+
+-- The commands this run of textpen has, whether they can be done now or not.
+function commands.all()
+	local out = {}
+	for _, command in list do
+		if here(command) then
+			out[#out + 1] = command
+		end
+	end
+	return out
+end
+
 -- Whether a command means anything now.
 function commands.enabled(command)
-	return command.when == nil or command.when() == true
+	return here(command) and (command.when == nil or command.when() == true)
 end
 
 -- The commands that mean something now.
@@ -520,9 +540,10 @@ end
 -- command that can has: ⌃G is the next occurrence in a file and the page to go to in a PDF (⌘D and
 -- ⌘G off a Mac). Whether a command can be done is asked once a drawing.
 function commands.on(root)
+	local listed = commands.all()
 	local enabled = {}
 	local claimed = {}
-	for index, command in list do
+	for index, command in listed do
 		local can = commands.enabled(command)
 		enabled[index] = can
 		if can then
@@ -531,7 +552,7 @@ function commands.on(root)
 			end
 		end
 	end
-	for index, command in list do
+	for index, command in listed do
 		local keys = command.keys
 		local can = enabled[index]
 		if not can and keys ~= nil then

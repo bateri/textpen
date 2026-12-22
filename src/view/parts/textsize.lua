@@ -1,5 +1,5 @@
 -- The size of the page's text, by points: how many larger than the terminal's own text the page is drawn
--- (a reply's `text_size`: the terminal draws this page that much larger, and its own text stays as it was,
+-- (`pencere.text_size`: the terminal draws this page that much larger, and its own text stays as it was,
 -- so nothing of the person's terminal is larger when textpen is gone). It is kept in the settings and said
 -- when the page opens. The keys (⌘+ ⌘- ⌘0), a pinch the boxes that zoom did not take, and the settings'
 -- sheet make it.

@@ -44,13 +44,14 @@ end
 function act.open_help()
 	act.set_overlay({ kind = "help", query = "" })
 	S.field = FILTER
-	kit.gather({ redraw = true, fill = { [FILTER] = "" }, keyboard = { field = FILTER } })
+	b.fill(FILTER, "")
+	b.focus(FILTER)
 end
 
 local function close()
 	act.set_overlay(nil)
 	act.regain()
-	kit.gather(true)
+	b.redraw()
 end
 
 -- `name` is what the sheet is called to a screen reader; the words inside it are read beside that.
@@ -95,7 +96,7 @@ local function help_view(size)
 		:child(kit.icon_button("sheet-close", "x", "Close", { keys = "escape" }))
 	local body = b.div():id(HELP_BODY):col():gap(14):px(16):py(12):grow(1):min_h(0):scroll()
 	local groups, order = {}, {}
-	for _, command in commands.list do
+	for _, command in commands.all() do
 		local keys = command.keys or command.shown
 		local listed = keys and (not string.match(command.id, "^tab%-%d$") or command.id == "tab-1")
 		if listed and (query == "" or fuzzy.match(query, command.category .. " " .. command.title) ~= nil) then
@@ -231,7 +232,7 @@ local ROWS = {
 function act.open_settings()
 	act.set_overlay({ kind = "settings", chosen = 1 })
 	S.field = nil
-	kit.keyboard("page")
+	b.focus()
 end
 
 local function settings_view(size)
@@ -290,7 +291,7 @@ function act.overlay_press(id)
 	elseif id == "help-filter-box" then
 		-- The room around the words is the field's: the keyboard stays in it.
 		S.field = FILTER
-		kit.gather({ redraw = true, keyboard = { field = FILTER } })
+		b.focus(FILTER)
 		return true
 	end
 	local index = tonumber(string.match(id, "^setting:(%d+)$") or "")
@@ -324,7 +325,7 @@ function act.overlay_key(key, mods)
 		if key == "escape" then
 			if overlay.query ~= "" then
 				overlay.query = ""
-				kit.gather({ fill = { [FILTER] = "" } })
+				b.fill(FILTER, "")
 			else
 				close()
 			end
@@ -332,7 +333,7 @@ function act.overlay_key(key, mods)
 			local step = (key == "down" and 40) or (key == "up" and -40) or (key == "page_down" and 300) or -300
 			layout.scroll_to(HELP_BODY, { y = layout.scroll_offset(HELP_BODY) + step })
 		end
-		kit.gather(true)
+		b.redraw()
 		return true
 	elseif overlay.kind == "settings" then
 		local row = ROWS[overlay.chosen]
@@ -349,7 +350,7 @@ function act.overlay_key(key, mods)
 		elseif key == "escape" then
 			close()
 		end
-		kit.gather(true)
+		b.redraw()
 		return true
 	end
 	return false

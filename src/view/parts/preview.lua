@@ -56,10 +56,10 @@ end
 -- A link of the preview was pressed: an address of the web opens in the browser.
 local function link(href)
 	if string.match(href, "^https?://") then
-		return { link = href }
+		b.open(href)
+	else
+		kit.toast("Only a web address opens from the preview: " .. href, "info")
 	end
-	kit.toast("Only a web address opens from the preview: " .. href, "info")
-	return nil
 end
 
 -- The tallest a picture of the preview is, points.
@@ -141,12 +141,12 @@ function preview.settle()
 	return document:settle()
 end
 
--- What the page is told, for a press on a link of the preview (`markdown.handle`): its reply.
+-- A press or a release, for a link of the preview (`markdown.handle`): one that is pressed does what
+-- `link` says.
 function preview.handle(event)
 	if S.active and text.index_of(S.preview, S.active) then
-		return markdown.handle(event)
+		markdown.handle(event)
 	end
-	return nil
 end
 
 -- The caret moved in a file shown with its preview: the preview goes to about the same place.

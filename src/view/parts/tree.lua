@@ -722,7 +722,7 @@ function tree.key(key, mods)
 	else
 		return false
 	end
-	kit.gather(true)
+	b.redraw()
 	return true
 end
 

@@ -385,7 +385,7 @@ function changes_list.open(path, to_editor)
 		act.focus_sidebar("changes")
 	end
 	changes_list.show(path)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- What the keys go through, in order: every row of a file or a folder.
@@ -421,7 +421,7 @@ local function choose(chosen)
 	if row and row.dir then
 		S.changes_selection = chosen
 		changes_list.show(chosen)
-		kit.gather(true)
+		b.redraw()
 	elseif row then
 		changes_list.open(row.path, false)
 	end
@@ -449,7 +449,7 @@ local function fold(row, open)
 	S.changes_folded[row.key] = (not open) or nil
 	S.changes_selection = row.key
 	cached = nil
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The panel stands its files the other way: `focused` finds a row where the one chosen is not there.
@@ -457,7 +457,7 @@ function act.toggle_changes_tree()
 	S.changes_tree = not S.changes_tree
 	changes_list.focused()
 	changes_list.show(S.changes_selection)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The menu of a row of a folder.
@@ -561,7 +561,7 @@ function changes_list.key(key, mods)
 	else
 		return false
 	end
-	kit.gather(true)
+	b.redraw()
 	return true
 end
 

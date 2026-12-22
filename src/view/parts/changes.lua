@@ -173,7 +173,7 @@ function changes.draw(doc)
 		shown = nil
 	end
 	if shown ~= nil and (shown or doc.drawn) then
-		kit.ask(doc.id, {
+		b.tell_editor(doc.id, {
 			decorate = MARKS, version = version, from = 1, to = length + 1,
 			decorations = shown and marks_of(doc) or {},
 		})
@@ -181,7 +181,7 @@ function changes.draw(doc)
 	end
 	local zone = peek_marks(doc)
 	if #zone > 0 or doc.zoned then
-		kit.ask(doc.id, { decorate = PEEK, version = version, from = 1, to = length + 1, decorations = zone })
+		b.tell_editor(doc.id, { decorate = PEEK, version = version, from = 1, to = length + 1, decorations = zone })
 		doc.zoned = #zone > 0
 	end
 end
@@ -383,7 +383,7 @@ function changes.open(doc, index)
 	end
 	S.peek = { path = doc.path, index = index }
 	changes.draw(doc)
-	kit.gather(true)
+	b.redraw()
 end
 
 function changes.close()
@@ -396,7 +396,7 @@ function changes.close()
 	if tab and tab.doc then
 		changes.draw(tab.doc)
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- --- Going to a change, and taking it back ----------------------------------------------------------------
@@ -466,8 +466,8 @@ function changes.go(step)
 	local hunk = hunks[index]
 	act.focus_editor()
 	local at = start_of(doc, hunk.line)
-	kit.ask(doc.id, { select = { { anchor = at, head = at } }, version = layout.editor_version(doc.id), main = 1 })
-	kit.ask(doc.id, { reveal = start_of(doc, last_line(hunk)), version = layout.editor_version(doc.id), align = "center" })
+	b.tell_editor(doc.id, { select = { { anchor = at, head = at } }, version = layout.editor_version(doc.id), main = 1 })
+	b.tell_editor(doc.id, { reveal = start_of(doc, last_line(hunk)), version = layout.editor_version(doc.id), align = "center" })
 	changes.open(doc, index)
 end
 
@@ -501,7 +501,7 @@ function changes.put_back(doc, line, count, old, tag, ends)
 			insert = joined .. (ends == "break" and "\n" or "")
 		end
 	end
-	kit.ask(doc.id, {
+	b.tell_editor(doc.id, {
 		change = { { from = from, to = to, insert = insert } },
 		base = layout.editor_version(doc.id),
 		tag = tag or "revert-change",
@@ -522,7 +522,7 @@ function changes.revert(doc, index)
 	changes.put_back(doc, hunk.line, hunk.count, hunk.old)
 	act.focus_editor()
 	changes.draw(doc)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- --- Presses -------------------------------------------------------------------------------------------------

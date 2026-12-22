@@ -6,7 +6,7 @@
 //!
 //! Each opens the interpreter (compiled once a run): `make test-page` runs them, in `make check`.
 
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use pencere_drive::headless::{Error, InProcess};
@@ -14,7 +14,7 @@ use pencere_view::{Button, FileEntry, FileSource, Input, Mods, Panel, Point};
 
 use crate::options;
 use crate::page_tests::{
-    PANE, Page, Project, WIDE, lantern, open_patiently, page_words, pictures_drawn, png, recording,
+    PANE, Page, Project, WIDE, lantern, open_with, page_words, pictures_drawn, png, recording,
     shown, shows,
 };
 use crate::state::session::Session;
@@ -47,16 +47,11 @@ pub(crate) fn open_quick_in(
     fonts: Option<&pencere_drive::shot::Fonts>,
     patience: Duration,
 ) -> Result<Page, Error> {
-    // The kit's interpreter is compiled by the first page of a run, which takes longer than the
-    // patience: a page is opened with the usual one first.
-    static COMPILED: OnceLock<()> = OnceLock::new();
-    COMPILED.get_or_init(|| {
-        let project = Project::new(&[("a.txt", "")]);
-        let session = project.session(&[]);
-        drop(project.open(&session, WIDE));
-    });
     let program = InProcess::new(options(session, &[], &Arc::new(Mutex::new(None))));
-    open_patiently(program, size, fonts, 0.0, &[], Some(patience))
+    // The page opens in the time a busy machine gives it; the shorter patience is for the calls after.
+    let mut page = open_with(program, size, fonts)?;
+    page.set_patience(patience);
+    Ok(page)
 }
 
 /// A call that is still out makes the host wait for its answer and give up: the page was told

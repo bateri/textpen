@@ -92,6 +92,7 @@ commands:
   "File: Download"
   "File: Copy Path"
   "File: Copy Absolute Path"
+  "File: Open in Default App" [shift+cmd+o]
   "File: Reveal in Files"
   "File: Change Line Endings (LF / CRLF)"
   "Tabs: Close Tab" [ctrl+w]

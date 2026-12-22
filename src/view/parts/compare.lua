@@ -149,16 +149,12 @@ local function ensure_syntax(cmp, doc)
 		return
 	end
 	if cmp.syntax then
-		kit.syntaxes[cmp.left] = nil
-		for _, request in cmp.syntax:close() do
-			kit.ask(cmp.left, request)
-		end
+		cmp.syntax:close()
 		cmp.syntax = nil
 	end
 	cmp.lang = doc.lang
 	if doc.lang.syntax then
 		cmp.syntax = Syntax.new(doc.lang.syntax, cmp.left, kit.syntax_options())
-		kit.syntaxes[cmp.left] = cmp.syntax
 		if cmp.last and cmp.last > 0 then
 			cmp.syntax:handle({ type = "viewport", editor = cmp.left, first = cmp.first, last = cmp.last })
 		end
@@ -236,7 +232,7 @@ function compare.enter(path, how)
 	if path ~= S.active then
 		act.open_file(path, { focus = how ~= "first" })
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Ends the comparison: the file's editor is as it was before it, the left one goes.
@@ -251,14 +247,14 @@ function compare.exit(path)
 	if doc and not doc.closed and doc.mounted and doc.loaded then
 		for _, layer in { GROUND, GAPS, ROW, MARKS, FOLDS } do
 			local version, from, to = whole(doc.id)
-			kit.ask(doc.id, { decorate = layer, version = version, from = from, to = to, decorations = {} })
+			b.tell_editor(doc.id, { decorate = layer, version = version, from = from, to = to, decorations = {} })
 		end
 	end
 	compare.forget_tab(tab)
 	if doc and not doc.closed then
 		doc.extra = nil
 		if cmp.folded and doc.mounted and doc.loaded then
-			kit.ask(doc.id, { command = "unfold_all" })
+			b.tell_editor(doc.id, { command = "unfold_all" })
 		end
 		changes.refresh(doc)
 		changes.draw(doc)
@@ -266,7 +262,7 @@ function compare.exit(path)
 			act.focus_editor()
 		end
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The comparison of `tab` is over, or its file is: nothing of it is kept.
@@ -277,7 +273,9 @@ function compare.forget_tab(tab)
 	end
 	cmp.closed = true
 	by_left[cmp.left] = nil
-	kit.syntaxes[cmp.left] = nil
+	if cmp.syntax then
+		cmp.syntax:close()
+	end
 	tab.compare = nil
 end
 
@@ -342,7 +340,7 @@ local function deliver(cmp)
 		local piece = pieces[index]
 		-- An empty text into an empty editor changes nothing, and is told of by nothing.
 		local silent = piece == "" and (layout.editor_length(cmp.left) or 0) == 0
-		kit.ask(cmp.left, { load = piece, more = index < #pieces })
+		b.tell_editor(cmp.left, { load = piece, more = index < #pieces })
 		if not silent then
 			cmp.loads += 1
 		end
@@ -434,7 +432,9 @@ end
 -- an editor made anew, with its text to be read again and a row to be measured.
 local function left_gone(cmp)
 	by_left[cmp.left] = nil
-	kit.syntaxes[cmp.left] = nil
+	if cmp.syntax then
+		cmp.syntax:close()
+	end
 	made += 1
 	cmp.left = "compare:" .. made
 	by_left[cmp.left] = cmp
@@ -523,7 +523,7 @@ function compare.refresh(doc)
 				return nil
 			end)
 		end
-		kit.gather(true)
+		b.redraw()
 		return nil
 	end)
 end
@@ -842,26 +842,26 @@ function compare.update(tab)
 	for _, side in { { "left", cmp.left }, { "right", doc.id } } do
 		local which, id = side[1], side[2]
 		local version, from, to = whole(id)
-		kit.ask(id, { decorate = GROUND, version = version, from = from, to = to, decorations = ground(which, id, blocks) })
-		kit.ask(id, {
+		b.tell_editor(id, { decorate = GROUND, version = version, from = from, to = to, decorations = ground(which, id, blocks) })
+		b.tell_editor(id, {
 			decorate = GAPS, version = version, from = from, to = to,
 			decorations = zones(which, id, cmp.gaps[which], blocks, cmp.row),
 		})
-		kit.ask(id, {
+		b.tell_editor(id, {
 			decorate = FOLDS, version = version, from = from, to = to,
 			decorations = folds(which, id, cmp.stretches, cmp.opened),
 		})
 		-- The page folds and unfolds both sides alike: a side folded alone would stand out of line.
 		if cmp.collapsed and #cmp.stretches > 0 then
 			cmp.folded = true
-			kit.ask(id, { command = "unfold_all" })
-			kit.ask(id, { command = "fold_all" })
+			b.tell_editor(id, { command = "unfold_all" })
+			b.tell_editor(id, { command = "fold_all" })
 		elseif cmp.folded then
-			kit.ask(id, { command = "unfold_all" })
+			b.tell_editor(id, { command = "unfold_all" })
 		end
 	end
 	local version, from, to = whole(doc.id)
-	kit.ask(doc.id, {
+	b.tell_editor(doc.id, {
 		decorate = MARKS, version = version, from = from, to = to,
 		decorations = marks(cmp, tab, doc.id, cmp.stretches),
 	})
@@ -869,7 +869,7 @@ function compare.update(tab)
 		cmp.folded = false
 	end
 	cmp.drawn = true
-	kit.gather(true)
+	b.redraw()
 	if cmp.arrive then
 		local how = cmp.arrive
 		cmp.arrive = nil
@@ -889,8 +889,8 @@ function compare.arrived(tab, how)
 	end
 	if how == "first" and cmp.groups[1] then
 		local at = start_of(doc.id, cmp.groups[1].line)
-		kit.ask(doc.id, { select = { { anchor = at, head = at } }, version = layout.editor_version(doc.id), main = 1 })
-		kit.ask(doc.id, { reveal = at, version = layout.editor_version(doc.id), align = "center" })
+		b.tell_editor(doc.id, { select = { { anchor = at, head = at } }, version = layout.editor_version(doc.id), main = 1 })
+		b.tell_editor(doc.id, { reveal = at, version = layout.editor_version(doc.id), align = "center" })
 	else
 		docs.center(doc, docs.where(doc).line - 1)
 	end
@@ -898,7 +898,7 @@ function compare.arrived(tab, how)
 		compare.sync_left(tab)
 		return nil
 	end)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The left editor is scrolled to where the right one is.
@@ -946,13 +946,13 @@ function compare.anchor(tab)
 					break
 				end
 			end
-			kit.ask(on, {
+			b.tell_editor(on, {
 				decorate = ROW, version = layout.editor_version(on), from = 1, to = finish,
 				decorations = { { from = from, to = to, anchor = ANCHOR } },
 			})
 		end
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 local function row_now(cmp)
@@ -1442,9 +1442,9 @@ function compare.go(step)
 	local at = start_of(doc.id, groups[index].line)
 	act.focus_editor()
 	local version = layout.editor_version(doc.id)
-	kit.ask(doc.id, { select = { { anchor = at, head = at } }, version = version, main = 1 })
-	kit.ask(doc.id, { reveal = at, version = version, align = "center" })
-	kit.gather(true)
+	b.tell_editor(doc.id, { select = { { anchor = at, head = at } }, version = version, main = 1 })
+	b.tell_editor(doc.id, { reveal = at, version = version, align = "center" })
+	b.redraw()
 end
 
 -- --- Taking a change back, and the folds --------------------------------------------------------------------------
@@ -1485,7 +1485,7 @@ function compare.revert(tab, index)
 	end
 	changes.put_back(doc, group.line, group.new_end - group.line, old, "revert-change", ends)
 	act.focus_editor()
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The change on the line `line` (from 0) of the file: its index, none where the line is in none. A change
@@ -1529,7 +1529,7 @@ function compare.collapse(path, on)
 	cmp.repairs = 0
 	cmp.dirty = true
 	compare.update(tab)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Opens the stretch that begins at the line `key` of the old text, on both sides.
@@ -1542,7 +1542,7 @@ function compare.open_stretch(tab, key)
 	cmp.repairs = 0
 	cmp.dirty = true
 	compare.update(tab)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The pointer in the column of the right-hand gutter that takes changes back: a press on a chevron takes

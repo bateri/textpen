@@ -249,7 +249,7 @@ end
 -- --- Into the editor ----------------------------------------------------------------------------------
 --
 -- A text from the program goes into the editor in pieces, each at most what one message held, and
--- one piece a wake for the whole page: a reply hands the editors 1 MiB of text at most.
+-- one piece a wake for the whole page: an answer hands the editors 1 MiB of text at most.
 
 local loads = {}
 local loading = false
@@ -268,7 +268,7 @@ local function deliver()
 				if not doc.closed then
 					-- An empty text into an empty editor changes nothing, and is told of by nothing.
 					local silent = load.text == "" and (layout.editor_length(doc.id) or 0) == 0
-					kit.ask(doc.id, { load = load.text, more = load.more })
+					b.tell_editor(doc.id, { load = load.text, more = load.more })
 					doc.delivered += 1
 					if not silent then
 						doc.loads += 1
@@ -392,17 +392,13 @@ end
 local function set_language(doc, lang)
 	local syntax = doc.syntax
 	if syntax then
-		kit.syntaxes[doc.id] = nil
 		-- It colours no more, and what it coloured is taken away.
-		for _, request in syntax:close() do
-			kit.ask(doc.id, request)
-		end
+		syntax:close()
 	end
 	doc.lang = lang
 	doc.syntax = nil
 	if lang.syntax then
 		doc.syntax = Syntax.new(lang.syntax, doc.id, kit.syntax_options())
-		kit.syntaxes[doc.id] = doc.syntax
 		if doc.loaded and doc.last > 0 then
 			doc.syntax:handle({ type = "viewport", editor = doc.id, first = doc.first, last = doc.last })
 		end
@@ -452,14 +448,14 @@ local function arrived(doc)
 		for _, range in arrive.keep do
 			ranges[#ranges + 1] = { anchor = fit(doc, range.anchor), head = fit(doc, range.head) }
 		end
-		kit.ask(doc.id, { select = ranges, version = version, main = math.min(arrive.main or 1, #ranges) })
+		b.tell_editor(doc.id, { select = ranges, version = version, main = math.min(arrive.main or 1, #ranges) })
 		return
 	end
 	if anchor == nil then
 		return
 	end
-	kit.ask(doc.id, { select = { { anchor = anchor, head = head } }, version = version, main = 1 })
-	kit.ask(doc.id, { reveal = head, version = version, align = center and "center" or nil })
+	b.tell_editor(doc.id, { select = { { anchor = anchor, head = head } }, version = version, main = 1 })
+	b.tell_editor(doc.id, { reveal = head, version = version, align = center and "center" or nil })
 end
 
 -- Whether the program's text is all in the editor: every piece went, and the editor told of each.
@@ -480,7 +476,7 @@ end
 function docs.center(doc, line)
 	local at = layout.line_start(doc.id, line + 1)
 	if at and doc.edited ~= nil then
-		kit.ask(doc.id, { reveal = at, version = doc.edited, align = "center" })
+		b.tell_editor(doc.id, { reveal = at, version = doc.edited, align = "center" })
 	end
 end
 
@@ -571,7 +567,7 @@ end
 -- What the editor is told a change of the file on disk is named: it is the program's already, and
 -- is not sent back to it.
 local DISK = "disk"
--- The most a text that comes in place of another is, bytes, for one change to carry it (a reply
+-- The most a text that comes in place of another is, bytes, for one change to carry it (an answer
 -- hands the editors 1 MiB).
 local SWAP_MOST = 512 * 1024
 local STRIDE = 4096
@@ -630,7 +626,7 @@ local function swap(doc, new)
 	end
 	-- The stretch of the old text that goes, as places of the editor: bytes from 1, the end not in it,
 	-- which are where `head` and `tail` leave it (both are where a character starts).
-	kit.ask(doc.id, {
+	b.tell_editor(doc.id, {
 		change = { { from = head + 1, to = #old - tail + 1, insert = insert } },
 		base = layout.editor_version(doc.id),
 		history = false,
@@ -820,7 +816,7 @@ function docs.flush(doc, done)
 				after = after or (tab ~= nil and tab.compare ~= nil)
 			end
 			if after then
-				kit.gather(true)
+				b.redraw()
 			end
 		end
 		if doc.broken then
@@ -1126,7 +1122,9 @@ function docs.forget(doc)
 	if doc.timer then
 		doc.timer:cancel()
 	end
-	kit.syntaxes[doc.id] = nil
+	if doc.syntax then
+		doc.syntax:close()
+	end
 	by_id[doc.id] = nil
 end
 

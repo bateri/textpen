@@ -64,7 +64,7 @@ function search.run()
 	end
 	if text.trim(Q.query) == "" then
 		Q.result, Q.error, Q.running, Q.chosen = nil, nil, false, nil
-		kit.gather(true)
+		b.redraw()
 		return
 	end
 	run_id += 1
@@ -84,7 +84,7 @@ function search.run()
 		end
 		return true
 	end)
-	kit.gather(true)
+	b.redraw()
 end
 
 local function schedule()
@@ -147,10 +147,11 @@ function act.focus_search(results)
 	Q.in_results = results == true and Q.result ~= nil
 	if Q.in_results then
 		S.field = nil
-		kit.keyboard("page")
+		b.focus()
 	else
 		S.field = FIELD
-		kit.gather({ redraw = true, fill = { [FIELD] = { text = Q.query, select = Q.query ~= "" or nil } }, keyboard = { field = FIELD } })
+		b.fill(FIELD, { text = Q.query, select = Q.query ~= "" or nil })
+		b.focus(FIELD)
 	end
 end
 
@@ -352,7 +353,7 @@ end
 local function flip(key)
 	Q[key] = not Q[key]
 	schedule()
-	kit.gather(true)
+	b.redraw()
 end
 
 function search.press(id, event)
@@ -379,7 +380,7 @@ function search.press(id, event)
 				Q.collapsed[#Q.collapsed + 1] = path
 			end
 			Q.chosen = { file = only_file, match = 0 }
-			kit.gather(true)
+			b.redraw()
 			return true
 		end
 		return false
@@ -414,7 +415,7 @@ function act.search_key(key, mods)
 		else
 			return false
 		end
-		kit.gather(true)
+		b.redraw()
 		return true
 	end
 	local rows = search.current
@@ -474,7 +475,7 @@ function act.search_key(key, mods)
 	else
 		return false
 	end
-	kit.gather(true)
+	b.redraw()
 	return true
 end
 

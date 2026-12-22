@@ -1,7 +1,6 @@
 -- What every file of the page shares: the kit's builders, the one `Ui` that remembers the pointer,
--- the page's state, the reply that what the page does is gathered into, and the few pieces the
--- page is made of more than once (an icon, a button, the keys of a command, a note that comes and
--- goes).
+-- the page's state, the calls of the program and the timers, and the few pieces the page is made of
+-- more than once (an icon, a button, the keys of a command, a note that comes and goes).
 
 local keys = require("@pencere/keys")
 
@@ -109,68 +108,21 @@ local SIZE = {
 	short = 320,
 }
 
--- --- What the page does is gathered into one reply ---------------------------------------------
---
--- What an action asks of the host (an editor's load, the keyboard, the pasteboard, a link) is put
--- here as it is decided, wherever in the page that is, and every way into the page (an event, an
--- answer of the program, a timer) hands it out with its own reply. The languages' colours go with
--- it (`syntaxes`).
+-- --- The program and the clock --------------------------------------------------------------------
 
-local gathered = nil
-local syntaxes = {}
-
-local function gather(reply)
-	gathered = b.merge(gathered, reply)
-end
-
--- An ask of the editor named `editor`, after the ones asked before it.
-local function ask(editor, request)
-	gather({ editor = { [editor] = { request } } })
-end
-
-local function keyboard(where)
-	gather({ redraw = true, keyboard = where })
-end
-
--- The reply of a way into the page: `reply` with what was gathered and what the languages have
--- for their editors (theirs first: they were made against the text as it was).
-local function take(reply)
-	local out = nil
-	for _, syntax in syntaxes do
-		local asks = syntax:asks()
-		if #asks > 0 then
-			out = b.merge(out, { editor = { [syntax.editor] = asks } })
-		end
-	end
-	out = b.merge(out, gathered)
-	gathered = nil
-	return b.merge(out, reply)
-end
-
--- Asks the program to do `method`; `done(result, err)` is called with its answer, and what it
--- gathered goes out with that answer's reply. `err` is { code =, message = }. A call that takes a
--- while may be told how far it has got: `progress({ done =, total =, note = })`, answered likewise.
+-- Asks the program to do `method`; `done(result, err)` is called with its answer, and the page is
+-- drawn after it unless it returns false. `err` is { code =, message = }. A call that takes a while
+-- may be told how far it has got: `progress({ done =, total =, note = })`, which returns true to draw.
 local function call(method, params, done, progress)
-	local on_progress = nil
-	if progress then
-		on_progress = function(report)
-			return take(progress(report))
-		end
-	end
 	return b.call(method, params, function(result, err)
-		local reply = nil
-		if done then
-			reply = done(result, err)
-		end
-		return take(reply == nil and true or reply)
-	end, on_progress)
+		return done == nil or done(result, err) ~= false
+	end, progress)
 end
 
--- Runs `fn` `seconds` from now; what it gathers goes out with the wake's reply.
+-- Runs `fn` `seconds` from now; the page is drawn after it unless it returns false.
 local function after(seconds, fn)
 	return b.time.after(seconds, function()
-		local reply = fn()
-		return take(reply == nil and true or reply)
+		return fn() ~= false
 	end)
 end
 
@@ -360,22 +312,25 @@ local function refused(why)
 		and (string.find(why, "a carry is one line", 1, true) ~= nil or string.find(why, "the url of a carry", 1, true) ~= nil)
 end
 
+-- The file at `path` (as the project names it) from the root of the machine, or nil where the page has
+-- not been told where the project is.
+local function whole_path(path)
+	local root = S.boot and S.boot.root or ""
+	if string.sub(path, 1, 1) == "/" then
+		return path
+	elseif string.sub(root, 1, 1) == "/" then
+		return root .. "/" .. path
+	end
+	return nil
+end
+
 -- Makes `element` (named already) something dragged out of the page to a terminal pane or another
 -- application: the file at `path` (as the project names it), from the root of the machine. A name the
 -- kit may not hand the system (a line break, a control of the direction of text: the kit's own rule,
--- which `carry` refuses by an error) is left as it is, an element of the page alone, and so is the
--- element of a terminal whose kit has no `carry`; any other error is the page's own and goes on.
+-- which `carry` refuses by an error) is left as it is, an element of the page alone; any other error
+-- is the page's own and goes on.
 local function carries(element, path)
-	if element.carry == nil then
-		return element
-	end
-	local root = S.boot and S.boot.root or ""
-	local whole = nil
-	if string.sub(path, 1, 1) == "/" then
-		whole = path
-	elseif string.sub(root, 1, 1) == "/" then
-		whole = root .. "/" .. path
-	end
+	local whole = whole_path(path)
 	if whole ~= nil then
 		local ok, why = pcall(element.carry, element, { path = whole })
 		if not ok and not refused(why) then
@@ -383,31 +338,6 @@ local function carries(element, path)
 		end
 	end
 	return element
-end
-
--- A box that zooms, on a terminal whose kit has them (pencere 40b074f and after). On one of an older kit
--- there is no `zoom`, `layout.zoom_of` or `layout.zoom_to`: the box only scrolls, a picture and a PDF stay
--- at their fit and the zoom keys do nothing, and the page goes on as it was.
-local function zoom(element, rule)
-	if element.zoom ~= nil then
-		element:zoom(rule)
-	end
-	return element
-end
-
--- The scale the terminal zoomed the box `id` to, or nil where it has not (or cannot).
-local function zoom_of(id)
-	if b.layout.zoom_of == nil then
-		return nil
-	end
-	return b.layout.zoom_of(id)
-end
-
--- Asks the terminal to zoom the box `id` to `scale`, where its kit can.
-local function zoom_to(id, scale, to)
-	if b.layout.zoom_to ~= nil then
-		b.layout.zoom_to(id, scale, to)
-	end
 end
 
 -- A line across or down, in the theme's colour of rules.
@@ -428,7 +358,7 @@ local function toast(words, tone, seconds)
 	while #S.toasts > 4 do
 		table.remove(S.toasts, 1)
 	end
-	gather(true)
+	b.redraw()
 	return note
 end
 
@@ -445,13 +375,8 @@ return {
 	S = S,
 	SIZE = SIZE,
 	act = act,
-	gather = gather,
-	ask = ask,
-	keyboard = keyboard,
-	take = take,
 	call = call,
 	after = after,
-	syntaxes = syntaxes,
 	hovered = hovered,
 	icon = icon,
 	syntax_options = syntax_options,
@@ -463,10 +388,8 @@ return {
 	button = button,
 	INDENT = INDENT,
 	indent_guides = indent_guides,
+	whole_path = whole_path,
 	carries = carries,
-	zoom = zoom,
-	zoom_of = zoom_of,
-	zoom_to = zoom_to,
 	rule_x = rule_x,
 	rule_y = rule_y,
 	toast = toast,

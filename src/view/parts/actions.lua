@@ -27,10 +27,10 @@ function act.focus_editor()
 	local doc = docs.active()
 	if doc then
 		S.field = doc.id
-		kit.keyboard({ field = doc.id })
+		b.focus(doc.id)
 	else
 		S.field = nil
-		kit.keyboard("page")
+		b.focus()
 	end
 end
 
@@ -127,7 +127,7 @@ function act.open_file(path, options)
 		act.focus_editor()
 	end
 	act.keep_tabs()
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The tab of `path` in front; the keyboard in it where `focus`.
@@ -166,7 +166,7 @@ function act.move_tab(step)
 	local tab = table.remove(S.tabs, at)
 	table.insert(S.tabs, to, tab)
 	act.keep_tabs()
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Puts the tab of `path` before (or after, `after`) the tab of `target`: a tab dragged.
@@ -180,7 +180,7 @@ function act.drop_tab(path, target, after)
 	local at = text.index_of(S.tabs, onto)
 	table.insert(S.tabs, after and at + 1 or at, tab)
 	act.keep_tabs()
-	kit.gather(true)
+	b.redraw()
 end
 
 local recently_closed = {}
@@ -217,7 +217,7 @@ local function drop_tab(tab)
 		act.end_view(false)
 	end
 	act.keep_tabs()
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Closes a tab, asking first when its file has changes that are not saved. `done(closed)`.
@@ -439,15 +439,30 @@ function act.toggle_preview(path)
 	else
 		S.preview[#S.preview + 1] = path
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The path on the pasteboard: as the project names it, or from the root of the machine.
 function act.copy_path(path, absolute)
-	local root = S.boot and S.boot.root or ""
-	local words = (absolute and string.sub(path, 1, 1) ~= "/") and text.join(root, path) or path
-	kit.gather({ copy = words })
+	local words = absolute and kit.whole_path(path) or path
+	b.copy(words)
 	kit.toast("Copied " .. words, "info", 2)
+end
+
+-- Whether the file of a tab is one the system can open: it is on the disk (a new file that was never saved
+-- is not, nor one that was deleted, nor one on its way into the project).
+function act.can_open_outside(path)
+	local tab = docs.tab_of(path)
+	return tab ~= nil and tab.status ~= "loading" and tab.upload == nil and not (tab.info and tab.info.missing)
+end
+
+-- The file in the application the system has for it, on the machine textpen runs on. Asked for as the key
+-- or the command is handled: a file opens only for what the person did.
+function act.open_outside(path)
+	local whole = kit.whole_path(path)
+	if whole then
+		b.open({ file = whole }, { outside = true })
+	end
 end
 
 -- A menu at the pointer for the host to show: `items` are { title, keys, run } (`keys` written as a
@@ -463,7 +478,7 @@ function act.menu(items, at)
 			entries[#entries + 1] = { title = item[1], keys = item[2], enabled = item[4] ~= false, run = item[3] }
 		end
 	end
-	kit.gather({ menu = { at = { x = at.x, y = at.y }, entries = entries } })
+	b.menu({ at = { x = at.x, y = at.y }, entries = entries })
 end
 
 -- The pick of a line of a menu (`entry`: the table `act.menu` wrote for it, as the `menu` event has it).
@@ -482,7 +497,7 @@ local settings_timer = nil
 function act.set_sidebar_shown(shown)
 	if S.run_sidebar ~= nil then
 		S.run_sidebar = shown
-		kit.gather(true)
+		b.redraw()
 	else
 		act.change_settings({ sidebar = shown })
 	end
@@ -499,7 +514,7 @@ function act.change_settings(change)
 		marks.refresh_all()
 	end
 	if change.textSize ~= nil then
-		kit.gather({ text_size = settings.textSize })
+		b.text_size(settings.textSize)
 	end
 	if settings_timer then
 		settings_timer:cancel()
@@ -514,7 +529,7 @@ function act.change_settings(change)
 		end)
 		return nil
 	end)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- --- Staying in step with the program --------------------------------------------------------------------
@@ -718,7 +733,7 @@ local function on_take(take)
 	-- Not while the pane goes to a shell or textpen closes: the tab that opened now would be gone when
 	-- the page comes back, its list of tabs having been kept already.
 	if take.file == nil or S.handing_off ~= nil then
-		return kit.take(nil)
+		return false
 	end
 	-- What is over the page goes first (a dialog is answered with nothing), so that the tab that comes
 	-- in front is not changed under a palette that is about to act on the one that was.
@@ -726,20 +741,19 @@ local function on_take(take)
 		act.set_overlay(nil)
 	end
 	act.open_file(named(take.file), { line = take.line, column = take.column, focus = true })
-	return kit.take(true)
+	return true
 end
 
 local function start_sync()
 	b.subscribe("pencere.take", {}, on_take)
 	b.subscribe("changes", {}, function(changes)
 		apply(changes)
-		return kit.take(true)
+		return true
 	end)
 	b.time.every(2, function()
 		if S.handing_off == nil then
 			act.keep_ui()
 		end
-		return kit.take(nil)
 	end)
 	synced = true
 end
@@ -751,7 +765,7 @@ function act.start(boot)
 	S.boot = boot
 	S.settings = boot.settings
 	-- The text size that was kept, said to the terminal.
-	kit.gather({ text_size = S.settings.textSize or 0 })
+	b.text_size(S.settings.textSize or 0)
 	-- Opened on files, as $EDITOR is: the sidebar is not shown, and what is done to it is the run's.
 	if boot.closeQuits == true then
 		S.run_sidebar = false

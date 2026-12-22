@@ -156,7 +156,7 @@ two fingers goes between the fit and the picture's own size, and `⌘+`, `⌘-` 
 steps of a PDF's zoom, of the picture's own size) and fit it again, up to eight times its own size.
 The status line says how much of its own size it is shown at (`Fit`, or `250%`; a click fits it),
 with the size of the file and its pixels. A file past 8 MiB or 4096 pixels is not drawn, and says
-so. It needs a terminal that shows the page at `lua` 0.1, as bateri does.
+so. It needs a terminal that shows the page at `lua` 0.2, as bateri does.
 
 **PDFs** open in their tab as pages one under the other, scrolled by the terminal, sharp at any
 zoom: a pinch makes the pages larger about your fingers, the wheel with `⌘` held and a double tap
@@ -167,7 +167,6 @@ a word, a triple click a line, `⌘A` all of them) and copied with `⌘C`; `⌘F
 as words, whole words or patterns, and `Enter` and `⇧Enter` (or `⌘G`) go from match to match. A PDF
 with no words in it (a scan) is shown and says it has none to select or find. The program reads the
 pages and runs nothing the PDF holds; a file past 8 MiB or 10,000 pages is not opened, and says so.
-A terminal older than the kit that draws a page of a PDF says it does not show PDFs.
 
 **Drop a file on the tree** to put it in the project: dragged over a folder (or a file, which is
 its folder, or the room under the rows, which is the project) the place is marked and named, and
@@ -181,7 +180,7 @@ written. In a Markdown file, `⌘V` with a picture on the pasteboard puts it bes
 `image.png` (`image-1.png`, `image-2.png` where the name is taken) and writes `![](image.png)`
 at the caret; the preview holds its place until it is whole. A pause of a few seconds leaves the percent where
 it is; with no word for 30 seconds the row says "Upload stalled" and offers **Retry**. It needs a terminal that shows the
-page at `lua` 0.1, as bateri does.
+page at `lua` 0.2, as bateri does.
 
 **Drag a file out of textpen**: a row of the tree (a file or a folder), or a tab, dragged out of the
 page, brings its path (from the root of the machine) to where it is dropped: into a terminal's
@@ -272,6 +271,7 @@ type `@`, `#`, `[` or `{`.
 | `⌃+`, `⌃-`                 | in the comparison, open the stretch at the caret (every line where there is none), fold them again |
 | `⇧F10`                     | the editor's right-click menu, at the caret                               |
 | `⇧⌘V`                      | the preview of a Markdown file                                            |
+| `⇧⌘O`                      | the file in its default application (not over ssh)                         |
 | `⌘+`, `⌘-`, `⌘0`           | in a picture or a PDF: larger, smaller, fit; in text: its size, a point a step |
 | `⌘?`                       | every key                                                                 |
 | `⌘J`                       | a shell in the project, in this pane                                      |

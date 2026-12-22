@@ -65,6 +65,7 @@ commands:
   "File: Download"
   "File: Copy Path" (disabled)
   "File: Copy Absolute Path" (disabled)
+  "File: Open in Default App" [shift+cmd+o] (disabled)
   "File: Reveal in Files" (disabled)
   "File: Change Line Endings (LF / CRLF)" (disabled)
   "Tabs: Close Tab" [ctrl+w] (disabled)

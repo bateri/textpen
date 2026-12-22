@@ -7,13 +7,6 @@
 -- search, and remembers where the person was; the page talks to it only by the calls of
 -- docs/calls.md.
 
--- Asked of the kit before anything is used that an older one does not have: where it has not, a screen
--- that says so, and nothing else.
-local needs = require("./lib/needs")
-if not needs.met() then
-	return needs.screen()
-end
-
 local kit = require("./lib/kit")
 local docs = require("./parts/docs")
 local actions = require("./parts/actions")
@@ -187,22 +180,19 @@ local function pressed(event)
 	local hit = ui:press(layout, at)
 	press_event = event
 	if event.button == "right" and not S.overlay and editor_menu.pressed(event) then
-		return true
+		return
 	end
 	if pdf.pressed(event) then
-		return true
+		return
 	end
 	if hit and (event.button == "right" or event.button == "middle") then
 		-- The right button opens a row's menu, the middle one closes a tab: at once, no click.
 		if event.button == "middle" or not sidebar.context(hit, event) then
 			tabs.press(hit, event)
 		end
-		return true
+		return
 	end
-	if sidebar.pressed(hit, event) then
-		return true
-	end
-	return true
+	sidebar.pressed(hit, event)
 end
 
 local function released(event)
@@ -210,18 +200,17 @@ local function released(event)
 	pdf.released(event)
 	if sidebar.released(event) then
 		ui:release(layout, at)
-		return true
+		return
 	end
 	local clicked = ui:release(layout, at)
 	local dropped = ui:take_drop()
 	if dropped then
 		tabs.drop(dropped)
-		return true
+		return
 	end
 	if clicked and press_event and (press_event.button or "left") == "left" then
 		click(clicked, press_event)
 	end
-	return true
 end
 
 -- What stands behind the buttons of what is over the page: a press there closes it or does nothing,
@@ -253,7 +242,7 @@ local function over_field(event)
 		or inside(layout.bounds("find-replace"), event)
 end
 
--- The pointer's shape where it is. Every reply to the pointer says it: one that says none is the
+-- The pointer's shape where it is. Every answer to the pointer says it: one that says none is the
 -- arrow, so a press or a release would otherwise turn the hand over a row into the arrow.
 local function cursor_at(event)
 	local over = ui.hover
@@ -271,17 +260,20 @@ end
 
 local function moved(event)
 	if pdf.dragged(event) then
-		return { redraw = true, cursor = "text" }
+		b.cursor("text")
+		return true
 	end
 	if sidebar.dragged(event) then
 		-- Drawn again only where the edge moved (`sidebar.dragged` asks for it).
-		return { cursor = "resize_horizontal" }
+		b.cursor("resize_horizontal")
+		return false
 	end
 	local changed = ui:point(layout, { x = event.x, y = event.y })
 	if S.overlay and S.overlay.kind == "palette" and palette.hover(ui.hover) then
 		changed = true
 	end
-	return { redraw = changed, cursor = cursor_at(event) }
+	b.cursor(cursor_at(event))
+	return changed
 end
 
 local function key(event)
@@ -305,35 +297,42 @@ local function key(event)
 	return nil
 end
 
+-- What the person did, and whether the page is drawn after it.
 local function handle(event)
 	local kind = event.type
-	local reply = nil
+	local frame = false
 	if event.editor ~= nil then
 		docs.handle(event)
 		compare.editor_event(event)
 		find.editor_event(event)
 		preview.follow(event)
-		reply = (kind ~= "viewport" or compare.moved(event)) or nil
+		frame = kind ~= "viewport" or compare.moved(event)
 	elseif kind == "scrolled" then
 		compare.scrolled(event)
-		reply = pdf.scrolled(event) or pictures.scrolled(event) or nil
+		frame = pdf.scrolled(event) or pictures.scrolled(event)
 	elseif kind == "magnify" then
 		-- A pinch that no box that zooms (a picture, a PDF) took: the size of the page's text.
-		reply = textsize.magnify(event) or nil
+		frame = textsize.magnify(event)
 	elseif kind == "carried" then
 		-- The system's drag of a file out of the page is over: the page is drawn without what the drag
 		-- marked (the kit's `Ui` has let go of it already).
-		reply = true
+		frame = true
 	elseif kind == "move" then
-		reply = moved(event)
+		frame = moved(event)
 	elseif kind == "leave" then
-		reply = ui:point(layout, nil)
+		frame = ui:point(layout, nil)
 	elseif kind == "press" then
-		reply = b.merge(pressed(event), preview.handle(event), { cursor = cursor_at(event) })
+		pressed(event)
+		preview.handle(event)
+		b.cursor(cursor_at(event))
+		frame = true
 	elseif kind == "release" then
-		reply = b.merge(released(event), preview.handle(event), { cursor = cursor_at(event) })
+		released(event)
+		preview.handle(event)
+		b.cursor(cursor_at(event))
+		frame = true
 	elseif kind == "key" then
-		reply = key(event)
+		frame = key(event)
 	elseif kind == "command" then
 		local overlay = S.overlay
 		local taken = false
@@ -349,12 +348,12 @@ local function handle(event)
 		if not taken then
 			commands.run(event.id)
 		end
-		reply = true
+		frame = true
 	elseif kind == "text" then
 		local _ = dialogs.text(event.field, event.text) or palette.text(event.field, event.text)
 			or find.text(event.field, event.text) or search.text(event.field, event.text)
 			or sheets.text(event.field, event.text)
-		reply = true
+		frame = true
 	elseif kind == "focus" then
 		local field = event.field
 		S.field = field
@@ -365,30 +364,30 @@ local function handle(event)
 		elseif field == "find-query" or field == "find-replace" then
 			S.focus = "editor"
 		end
-		reply = true
+		frame = true
 	elseif kind == "menu" then
 		if not editor_menu.pick(event) then
 			act.menu_pick(event.entry)
 		end
-		reply = true
+		frame = true
 	elseif kind == "terminal_look" then
 		-- The person changed how their terminal draws its cursor or its selection: the editors are
 		-- drawn again with it (`area.options` reads it).
-		reply = true
+		frame = true
 	elseif kind == "files_over" then
-		reply = uploads.over(event)
+		frame = uploads.over(event)
 	elseif kind == "files_left" then
-		reply = uploads.left()
+		frame = uploads.left()
 	elseif kind == "files" then
 		uploads.files(event)
-		reply = true
+		frame = true
 	elseif kind == "saving" then
 		uploads.saving(event)
-		reply = true
+		frame = true
 	end
 	-- What the event did to the tabs, by a way that does not tell them itself, is told now.
 	act.keep_tabs()
-	return kit.take(reply)
+	return frame
 end
 
 -- --- Starting -------------------------------------------------------------------------------------------
@@ -400,11 +399,11 @@ kit.call("boot", {}, function(boot, err)
 		-- has the path still.
 		b.subscribe("pencere.take", {}, function(take)
 			if take.file == nil then
-				return kit.take(nil)
+				return false
 			end
 			S.unopened = S.unopened or {}
 			table.insert(S.unopened, take.file)
-			return kit.take(true)
+			return true
 		end)
 		return true
 	end

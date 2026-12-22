@@ -47,10 +47,10 @@ local function search(doc)
 	F.invalid = false
 	if F.query == "" then
 		F.count, F.current, F.more = 0, nil, false
-		kit.ask(doc.id, { command = "stop_finding" })
+		b.tell_editor(doc.id, { command = "stop_finding" })
 		return
 	end
-	kit.ask(doc.id, { command = "find", pattern = F.query, regex = F.regex, case = F.case, word = F.word })
+	b.tell_editor(doc.id, { command = "find", pattern = F.query, regex = F.regex, case = F.case, word = F.word })
 end
 
 -- Looks in the PDF `tab` for what is typed; the program reads its pages. With `at`, which match was the
@@ -84,7 +84,7 @@ end
 local function leave()
 	local before = F.doc and docs.by_id(F.doc)
 	if before then
-		kit.ask(before.id, { command = "stop_finding" })
+		b.tell_editor(before.id, { command = "stop_finding" })
 	end
 	if F.pdf then
 		pdf.stop_finding(F.pdf)
@@ -94,7 +94,7 @@ end
 
 local function to_field(field)
 	S.field = field
-	kit.gather({ redraw = true, keyboard = { field = field } })
+	b.focus(field)
 end
 
 -- ⌘F (and ⌥⌘F, `replacing`): the bar over the file shown, the words chosen in it what is looked
@@ -114,9 +114,7 @@ function act.find(replacing)
 			F.query = words
 		end
 		search_pdf(tab)
-		kit.gather({
-			fill = { [QUERY] = { text = F.query, select = F.query ~= "" or nil } },
-		})
+		b.fill(QUERY, { text = F.query, select = F.query ~= "" or nil })
 		to_field(QUERY)
 		return
 	end
@@ -145,12 +143,8 @@ function act.find(replacing)
 	end
 	search(doc)
 	-- What the bar is opened with is selected in the field the keyboard goes to: typing replaces it.
-	kit.gather({
-		fill = {
-			[QUERY] = { text = F.query, select = (not replacing and F.query ~= "") or nil },
-			[REPLACE] = { text = F.replacement, select = (replacing and F.replacement ~= "") or nil },
-		},
-	})
+	b.fill(QUERY, { text = F.query, select = (not replacing and F.query ~= "") or nil })
+	b.fill(REPLACE, { text = F.replacement, select = (replacing and F.replacement ~= "") or nil })
 	to_field(replacing and REPLACE or QUERY)
 end
 
@@ -305,7 +299,7 @@ end
 local function flip(key)
 	F[key] = not F[key]
 	research()
-	kit.gather(true)
+	b.redraw()
 end
 
 local function editor_command(name, extra)
@@ -317,7 +311,7 @@ local function editor_command(name, extra)
 	for key, value in extra or {} do
 		request[key] = value
 	end
-	kit.ask(doc.id, request)
+	b.tell_editor(doc.id, request)
 end
 
 -- To the next match (1) or the one before (-1).
@@ -332,7 +326,7 @@ end
 function act.pdf_step(direction)
 	if F.open and F.pdf then
 		go(direction)
-		kit.gather(true)
+		b.redraw()
 	end
 end
 
@@ -351,7 +345,7 @@ end
 function act.pdf_find_close()
 	if F.open and F.pdf then
 		close()
-		kit.gather(true)
+		b.redraw()
 	end
 end
 
@@ -359,7 +353,7 @@ function find.press(id)
 	if id == "find-expand" then
 		F.replacing = not F.replacing
 		if F.replacing then
-			kit.gather({ fill = { [REPLACE] = F.replacement } })
+			b.fill(REPLACE, F.replacement)
 			to_field(REPLACE)
 		end
 	elseif id == "find-case" then
@@ -384,7 +378,7 @@ function find.press(id)
 	else
 		return false
 	end
-	kit.gather(true)
+	b.redraw()
 	return true
 end
 
@@ -409,7 +403,7 @@ function find.key(key, mods)
 		-- Esc in the text closes the bar too.
 		if key == "escape" and S.focus == "editor" and not (mods.command or mods.shift) then
 			close()
-			kit.gather(true)
+			b.redraw()
 			return true
 		end
 		return false
@@ -443,7 +437,7 @@ function find.key(key, mods)
 	else
 		return false
 	end
-	kit.gather(true)
+	b.redraw()
 	return true
 end
 

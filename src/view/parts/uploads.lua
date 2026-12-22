@@ -243,7 +243,7 @@ function act.upload_over(row, result, err)
 		remove(row)
 		pictures.changed()
 		generation += 1
-		kit.gather(true)
+		b.redraw()
 	end)
 	settle_tab(row)
 	return true
@@ -299,7 +299,7 @@ local function pump()
 			-- Esc: the file is not uploaded.
 			remove(row)
 		end
-		kit.gather(true)
+		b.redraw()
 		pump()
 	end)
 end
@@ -374,7 +374,7 @@ function uploads.give(files, dir)
 	if #sent == 1 and #files == 1 and sent[1].image then
 		sent[1].open = true
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 -- --- Giving up, and trying again -----------------------------------------------------------------------
@@ -391,7 +391,7 @@ function uploads.cancel(row)
 	remove(row)
 	settle_tab(row)
 	generation += 1
-	kit.gather(true)
+	b.redraw()
 end
 
 -- Tries again a file that stalled: the terminal is asked for its bytes from the start (a file the
@@ -405,7 +405,7 @@ function uploads.retry(row)
 		row.call = nil
 	end
 	go(row)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- A press on one of the row's own buttons: whether it was.
@@ -583,7 +583,7 @@ local function paste(event)
 			if index > 1 then
 				words = "\n" .. words
 			end
-			kit.ask(doc.id, { command = "insert", text = words })
+			b.tell_editor(doc.id, { command = "insert", text = words })
 			next_one(index + 1)
 			return true
 		end)
@@ -594,13 +594,6 @@ end
 -- Files were given to the page: dropped on it, pasted, or chosen in the Open panel.
 function uploads.files(event)
 	S.drop = nil
-	if event.files == nil then
-		-- A terminal that gives no handles: the files are opened where they are, as they were.
-		for _, path in event.paths or {} do
-			act.open_file(path, { focus = true })
-		end
-		return
-	end
 	if event.source == "paste" then
 		paste(event)
 		return
@@ -623,17 +616,17 @@ end
 
 -- --- The panels -----------------------------------------------------------------------------------------
 
--- The Open panel, for files to go into the folder `dir`. Asked for in the reply to a command, a key
--- or a press, which the terminal counts as the person's move.
+-- The Open panel, for files to go into the folder `dir`. Asked for as a command, a key or a press is
+-- handled, which the terminal counts as the person's move.
 function uploads.choose(dir)
 	S.picking = dir
-	kit.gather({ pick = { multiple = true } })
+	b.pick_files({ multiple = true })
 end
 
 -- The Save panel, for the project's file `path`, proposing its name.
 function uploads.save_as(path)
 	S.saving = path
-	kit.gather({ save = { name = text.basename(path) } })
+	b.save_file({ name = text.basename(path) })
 end
 
 -- The person chose a place in the Save panel (or turned it away): the file is written there.

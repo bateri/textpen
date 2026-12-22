@@ -44,10 +44,11 @@ function act.ask(spec, done)
 	})
 	if spec.input then
 		S.field = FIELD
-		kit.gather({ redraw = true, fill = { [FIELD] = { text = spec.input.value or "", select = spec.input.select } }, keyboard = { field = FIELD } })
+		b.fill(FIELD, { text = spec.input.value or "", select = spec.input.select })
+		b.focus(FIELD)
 	else
 		S.field = nil
-		kit.keyboard("page")
+		b.focus()
 	end
 end
 
@@ -71,7 +72,7 @@ function act.set_overlay(overlay)
 	if before and before ~= overlay and before.kind == "dialog" then
 		resolve(before, nil)
 	end
-	kit.gather(true)
+	b.redraw()
 end
 
 local function answer(action)
@@ -82,7 +83,7 @@ local function answer(action)
 	S.overlay = nil
 	act.regain()
 	resolve(overlay, action)
-	kit.gather(true)
+	b.redraw()
 end
 
 -- The dialog goes unanswered (a command was asked for over it): its `done` is told nil.
@@ -168,7 +169,7 @@ function dialogs.press(id)
 	elseif id == "dialog-input-box" then
 		-- The room around the words is the field's: the keyboard stays in it.
 		S.field = FIELD
-		kit.gather({ redraw = true, keyboard = { field = FIELD } })
+		b.focus(FIELD)
 		return true
 	end
 	local index = id and tonumber(string.match(id, "^dialog%-action:(%d+)$"))
