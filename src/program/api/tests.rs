@@ -800,3 +800,32 @@ fn the_text_of_the_commit_comes_in_pieces_that_make_the_whole_and_only_for_the_b
         json!("out-of-sync")
     );
 }
+
+/// A commit's message, opened by git in the folder of a project, is not what the project had open.
+#[test]
+fn a_run_that_is_over_with_its_files_leaves_the_tabs_of_the_project() {
+    let (dir, session) = session(&[("a.rs", ""), ("b.rs", ""), ("message", "")]);
+    let path = |name: &str| dir.path().join(name).to_str().unwrap().to_owned();
+    let run = |files: &[&str]| {
+        let files: Vec<String> = files.iter().map(|name| path(name)).collect();
+        let store = Store::at(path("config"), path("state"));
+        Session::new(&path("project"), &files, None, store)
+    };
+    let mut ui = session.ui();
+    ui.tabs = vec!["a.rs".to_owned(), "b.rs".to_owned()];
+    session.keep(ui);
+    session.ending();
+
+    let mut commit = run(&["project/message"]);
+    commit.leave_the_tabs();
+    assert_eq!(commit.ui().tabs, ["message"]);
+    commit.keep(commit.ui());
+    commit.ending();
+    assert_eq!(run(&[]).ui().tabs, ["a.rs", "b.rs"]);
+
+    // One the person opened on a file is what the project has open from then on.
+    let named = run(&["project/b.rs"]);
+    named.keep(named.ui());
+    named.ending();
+    assert_eq!(run(&[]).ui().tabs, ["b.rs"]);
+}

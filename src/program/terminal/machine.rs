@@ -3,6 +3,8 @@
 //!
 //! Plain values in and out: this file knows nothing of the page.
 
+use crate::project::paths;
+
 fn variable(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.is_empty())
 }
@@ -15,6 +17,20 @@ pub fn home() -> String {
 /// Whether the program runs in a session that ssh started.
 pub fn remote() -> bool {
     variable("SSH_CONNECTION").is_some() || variable("SSH_TTY").is_some()
+}
+
+/// Whether the program is a job of its own: started by a shell's prompt or as the terminal's first
+/// program, not by another program that waits for it.
+pub fn own_job() -> bool {
+    // SAFETY: a question about this process, which cannot fail.
+    let group = unsafe { libc::getpgrp() };
+    u32::try_from(group) == Ok(std::process::id())
+}
+
+/// The directories of files that are not kept, as programs name them.
+pub fn temporary() -> Vec<String> {
+    let own = std::env::temp_dir().to_string_lossy().into_owned();
+    vec![paths::normalize(&own), "/tmp".into(), "/private/tmp".into()]
 }
 
 /// The machine's name, as it calls itself ("" where it cannot be found).

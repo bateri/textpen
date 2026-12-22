@@ -3,6 +3,7 @@
 //!
 //! Plain values in and out: this file knows nothing of the page.
 
+use std::ffi::OsString;
 use std::path::Path;
 
 use crate::project::paths;
@@ -39,6 +40,28 @@ pub struct Line {
     pub files: Vec<String>,
     /// Where the cursor goes, when the command line named a line.
     pub focus: Option<Place>,
+}
+
+impl Line {
+    /// Whether the run is for what it was opened on alone, in the directory `cwd`: what another
+    /// program had it open and waits for (`own_job` is false), as `git commit` does with `$EDITOR`,
+    /// or a file of a temporary directory (`temporary`) from elsewhere, as a shell writes its line to
+    /// for the editor (⌃X⌃E), which it starts as it starts any job.
+    pub fn passing(&self, cwd: &str, own_job: bool, temporary: &[String]) -> bool {
+        let elsewhere = self.root != paths::normalize(cwd);
+        let named = elsewhere || !self.files.is_empty();
+        let in_temporary = |file: &String| temporary.iter().any(|dir| paths::is_within(file, dir));
+        (named && !own_job) || (elsewhere && self.files.first().is_some_and(in_temporary))
+    }
+
+    /// The command that brings textpen back after a restart of the terminal, `program` being what it
+    /// was started as: the project alone, whose tabs, cursors and drafts are kept, so that what was
+    /// open since comes back rather than the files the command line named. The `/` at its end says it
+    /// is a directory: one that is gone by then is not opened as a new file.
+    pub fn comes_back(&self, program: OsString) -> [OsString; 2] {
+        let root = self.root.trim_end_matches('/');
+        [program, format!("{root}/").into()]
+    }
 }
 
 /// What the program does about its command line.
@@ -128,6 +151,10 @@ pub fn read(args: impl IntoIterator<Item = String>, cwd: &str) -> Asked {
                 return Asked::Exit(2);
             }
             _ => {
+                if arg.ends_with('/') && !is_directory(&paths::resolve(cwd, &arg)) {
+                    eprintln!("textpen: there is no folder at {arg}");
+                    return Asked::Exit(1);
+                }
                 let named = split_place(&arg, &exists);
                 if focus.is_none() && (named.line.is_some() || line.is_some()) {
                     focus = Some(Named {
@@ -202,6 +229,46 @@ mod tests {
             Asked::Run(line) => line,
             Asked::Exit(code) => panic!("ended with {code}"),
         }
+    }
+
+    #[test]
+    fn a_run_is_passing_where_another_program_waits_for_it_or_a_shell_wrote_the_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let folder = folder.path().to_str().unwrap();
+        let temporary = ["/temporary".to_owned()];
+        let passing =
+            |args: &[&str], cwd, own_job| line(args, cwd).passing(cwd, own_job, &temporary);
+        assert!(!passing(&[], "/work/app", true));
+        assert!(!passing(&["src/a.ts:42"], "/work/app", true));
+        assert!(!passing(&["/work/notes/a.md"], "/work/app", true));
+        assert!(!passing(&[folder], "/work/app", true));
+        // `git commit` started it on the message, and `git difftool -d` on a folder of its own.
+        assert!(passing(&[".git/COMMIT_EDITMSG"], "/work/app", false));
+        assert!(passing(&[folder], "/work/app", false));
+        // A script that starts it on the project it is in: the project is still there.
+        assert!(!passing(&[], "/work/app", false));
+        // A shell's own editing of its line, which is a job as any other is.
+        assert!(passing(&["/temporary/zshAbC"], "/work/app", true));
+        // A project that is in a temporary directory is a project.
+        assert!(!passing(&["src/a.ts"], "/temporary/clone", true));
+    }
+
+    #[test]
+    fn textpen_comes_back_to_its_project_and_to_no_file_where_that_is_gone() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path().to_str().unwrap().to_owned();
+        let command = |line: Line| {
+            let [program, root] = line.comes_back(OsString::from("textpen"));
+            assert_eq!(program, "textpen");
+            root.into_string().unwrap()
+        };
+        let back = command(line(&["src/a.ts:42"], &root));
+        assert_eq!(back, format!("{root}/"));
+        let again = line(&[&back], "/elsewhere");
+        assert_eq!((again.root.as_str(), again.files.len()), (root.as_str(), 0));
+        assert_eq!(command(line(&[], "/")), "/");
+        drop(folder);
+        assert_eq!(read([back], "/elsewhere"), Asked::Exit(1));
     }
 
     #[test]

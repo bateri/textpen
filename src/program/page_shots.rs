@@ -861,6 +861,8 @@ fn the_pictures_of_the_uploads() -> Result<(), Error> {
             media_type: "image/png".to_owned(),
             path: None,
             folder: false,
+            mark: None,
+            token: None,
         }],
     );
     through(page.settle())?;

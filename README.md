@@ -45,7 +45,7 @@ textpen ~/projects/lantern          # a folder as the project
 With no file named, textpen opens on the folder you are in, with the files that were open
 there the last time. Settings are kept in `~/.config/textpen/`, drafts and each project's
 open files in `~/.local/state/textpen/` (or where `XDG_CONFIG_HOME` and `XDG_STATE_HOME`
-say).
+say). A terminal that brings programs back after a restart opens textpen on the same project again.
 
 **From a terminal's links.** A file you open from a terminal's pane (⌘-click in bateri) opens in the textpen
 that is already running beside it, as a tab at its line, or switches to the tab it already has; a file outside the
@@ -54,7 +54,8 @@ project's folder is a tab named by its whole path. Without one running, a textpe
 **As your `$EDITOR`.** `export EDITOR=textpen` and `git commit` opens the message in the
 pane: save it and close the tab, and git goes on. Opened on files named on the
 command line, textpen ends when the last of them is closed, and the files beside the editor
-are not shown: `⌘B` shows them for that run, and what you kept of them is the same after. Where it
+are not shown: `⌘B` shows them for that run, and what you kept of them is the same after. Opened by
+a program that waits for it, as git does, it leaves the project's own tabs as they were. Where it
 cannot draw (`PENCERE_TUI=0`, a terminal it cannot take, the file built without its screen) it passes the
 file to `$VISUAL` or `$EDITOR` — skipping itself — or to `vi`.
 

@@ -52,7 +52,7 @@ use pencere_tui::serve;
 use state::session::{Focus, Session};
 use state::store::Store;
 use terminal::command_line::{self, Asked};
-use terminal::handoff;
+use terminal::{handoff, machine};
 
 /// The icons a terminal draws beside the program's name, for a dark and a light background.
 const ICONS: [(&[u8], IconTheme); 4] = [
@@ -146,17 +146,23 @@ fn main() -> ExitCode {
         Asked::Run(line) => line,
         Asked::Exit(status) => return ExitCode::from(status),
     };
+    let program = std::env::args_os().next();
+    let comes_back = line.comes_back(program.unwrap_or_else(|| "textpen".into()));
+    let passing = line.passing(&cwd, machine::own_job(), &machine::temporary());
     let focus = line.focus.map(|place| Focus {
         path: place.path,
         line: place.line,
         column: place.column,
     });
-    let session = Arc::new(Session::new(
-        &line.root,
-        &line.files,
-        focus,
-        Store::from_env(),
-    ));
+    let mut session = Session::new(&line.root, &line.files, focus, Store::from_env());
+    let control = session.desk.control();
+    if passing {
+        control.do_not_resume();
+        session.leave_the_tabs();
+    } else {
+        control.resume_with(comes_back);
+    }
+    let session = Arc::new(session);
     let fallen_back = Arc::new(Mutex::new(None));
     let outcome = loop {
         let outcome = serve(options(&session, &line.files, &fallen_back));

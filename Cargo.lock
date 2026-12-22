@@ -948,7 +948,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 [[package]]
 name = "pencere"
 version = "0.5.0"
-source = "git+https://github.com/bateri/pencere?rev=18b6572883d66f217d06a63b3a2448f41de1dff2#18b6572883d66f217d06a63b3a2448f41de1dff2"
+source = "git+https://github.com/bateri/pencere?rev=890119321865f713e00736779b2d120b840ac3e6#890119321865f713e00736779b2d120b840ac3e6"
 dependencies = [
  "libc",
  "pencere-wire",
@@ -959,7 +959,7 @@ dependencies = [
 [[package]]
 name = "pencere-drive"
 version = "0.5.0"
-source = "git+https://github.com/bateri/pencere?rev=18b6572883d66f217d06a63b3a2448f41de1dff2#18b6572883d66f217d06a63b3a2448f41de1dff2"
+source = "git+https://github.com/bateri/pencere?rev=890119321865f713e00736779b2d120b840ac3e6#890119321865f713e00736779b2d120b840ac3e6"
 dependencies = [
  "memmap2",
  "miniz_oxide 0.8.9",
@@ -976,7 +976,7 @@ dependencies = [
 [[package]]
 name = "pencere-editor"
 version = "0.5.0"
-source = "git+https://github.com/bateri/pencere?rev=18b6572883d66f217d06a63b3a2448f41de1dff2#18b6572883d66f217d06a63b3a2448f41de1dff2"
+source = "git+https://github.com/bateri/pencere?rev=890119321865f713e00736779b2d120b840ac3e6#890119321865f713e00736779b2d120b840ac3e6"
 dependencies = [
  "pencere-view",
  "regex",
@@ -987,7 +987,7 @@ dependencies = [
 [[package]]
 name = "pencere-images"
 version = "0.5.0"
-source = "git+https://github.com/bateri/pencere?rev=18b6572883d66f217d06a63b3a2448f41de1dff2#18b6572883d66f217d06a63b3a2448f41de1dff2"
+source = "git+https://github.com/bateri/pencere?rev=890119321865f713e00736779b2d120b840ac3e6#890119321865f713e00736779b2d120b840ac3e6"
 dependencies = [
  "hayro",
  "png",
@@ -999,7 +999,7 @@ dependencies = [
 [[package]]
 name = "pencere-sandbox"
 version = "0.5.0"
-source = "git+https://github.com/bateri/pencere?rev=18b6572883d66f217d06a63b3a2448f41de1dff2#18b6572883d66f217d06a63b3a2448f41de1dff2"
+source = "git+https://github.com/bateri/pencere?rev=890119321865f713e00736779b2d120b840ac3e6#890119321865f713e00736779b2d120b840ac3e6"
 dependencies = [
  "hound",
  "lewton",
@@ -1014,7 +1014,7 @@ dependencies = [
 [[package]]
 name = "pencere-tui"
 version = "0.4.1"
-source = "git+https://github.com/bateri/pencere?rev=18b6572883d66f217d06a63b3a2448f41de1dff2#18b6572883d66f217d06a63b3a2448f41de1dff2"
+source = "git+https://github.com/bateri/pencere?rev=890119321865f713e00736779b2d120b840ac3e6#890119321865f713e00736779b2d120b840ac3e6"
 dependencies = [
  "miniz_oxide 0.8.9",
  "pencere",
@@ -1027,7 +1027,7 @@ dependencies = [
 [[package]]
 name = "pencere-view"
 version = "0.5.0"
-source = "git+https://github.com/bateri/pencere?rev=18b6572883d66f217d06a63b3a2448f41de1dff2#18b6572883d66f217d06a63b3a2448f41de1dff2"
+source = "git+https://github.com/bateri/pencere?rev=890119321865f713e00736779b2d120b840ac3e6#890119321865f713e00736779b2d120b840ac3e6"
 dependencies = [
  "taffy",
 ]
@@ -1035,7 +1035,7 @@ dependencies = [
 [[package]]
 name = "pencere-wire"
 version = "0.5.0"
-source = "git+https://github.com/bateri/pencere?rev=18b6572883d66f217d06a63b3a2448f41de1dff2#18b6572883d66f217d06a63b3a2448f41de1dff2"
+source = "git+https://github.com/bateri/pencere?rev=890119321865f713e00736779b2d120b840ac3e6#890119321865f713e00736779b2d120b840ac3e6"
 dependencies = [
  "serde",
  "serde_json",

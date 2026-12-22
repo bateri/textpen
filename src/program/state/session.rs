@@ -48,6 +48,8 @@ pub struct Session {
     /// The command line named the files, as `$EDITOR` is run: closing the last tab ends textpen, and
     /// the page starts without the sidebar, which `⌘B` brings back for the run alone.
     pub close_quits: bool,
+    /// The page's state is kept for the next run.
+    keeps: bool,
     /// Whether the program is reached over ssh: the files the person drags to the pane are not on
     /// the machine the program runs on.
     remote: AtomicBool,
@@ -89,8 +91,15 @@ impl Session {
             focus: Mutex::new(told),
             problems: Vec::new(),
             close_quits,
+            keeps: true,
             remote: AtomicBool::new(machine::remote()),
         }
+    }
+
+    /// The files the command line named are over with the run (a commit's message): the tabs the
+    /// project had open stay as they were for the next one.
+    pub fn leave_the_tabs(&mut self) {
+        self.keeps = !self.close_quits;
     }
 
     pub fn remote(&self) -> bool {
@@ -123,7 +132,9 @@ impl Session {
 
     /// The page's own state, kept for the next page and the next run.
     pub fn keep(&self, ui: UiState) {
-        self.store.save_ui(&self.project.root, &ui);
+        if self.keeps {
+            self.store.save_ui(&self.project.root, &ui);
+        }
         *lock(&self.ui) = ui;
     }
 

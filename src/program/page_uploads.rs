@@ -178,6 +178,8 @@ pub(crate) fn entry(n: u64, name: &str, bytes: &[u8], path: Option<&str>) -> Fil
         media_type: media_type_of(name).to_owned(),
         path: path.map(str::to_owned),
         folder: false,
+        mark: None,
+        token: None,
     }
 }
 
@@ -467,6 +469,8 @@ fn a_folder_is_not_uploaded_and_the_files_dropped_with_it_are() -> Result<(), Er
         media_type: String::new(),
         path: None,
         folder: true,
+        mark: None,
+        token: None,
     };
     page.page_mut().give(
         Point::new(at.x + 20.0, at.y + at.h / 2.0),
